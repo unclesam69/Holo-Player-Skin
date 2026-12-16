@@ -9,7 +9,7 @@ Play as Holo in place of Lucia in GTA VI story mode on Vodka RDNA. The skin foll
 - Windows x64, hardware ray tracing and an existing working Vodka RDNA 1.4.0 installation with its shader-replace, D3D12 and fsr folders and SDL3.dll. Keep this installation.
 - Your own GTA VI Xbox 1.0.2.1 installation. Setup checks the exact game executable and VIper binaries. Other builds can have different skeleton and memory layouts.
 - VIper 0.3.9 with viper_asi.dll and viper_core.dll. Use [VIper 0.3.9](https://github.com/viper-community/viper/releases/tag/v0.3.9) if you need the loader.
-- Your own permitted copy of **Holo PantsVer (Original Size).pmx** by llske7chll and Aceyoen, with the matching tex folder beside it. The MMD Size variant has a different layout. No PMX, complete character mesh, character textures, saves, or game executable are in this package.
+- [Get the Holo MMD model on DeviantArt](https://www.deviantart.com/stash/0y42ho2bbr5) by llske7chll and Aceyoen. Extract the archive and select **Holo PantsVer (Original Size).pmx** in Setup. Keep the matching **tex** folder beside it. The MMD Size variant has a different layout. No PMX, complete character mesh, character textures, saves, or game executable are in this package.
 - 64-bit Python 3.13 with the Windows py launcher. Setup asks to install NumPy 2.4.6 and Pillow 12.2.0 from PyPI into a private environment. Internet access is needed for that step. No Python packages are needed at play time.
 - Back up your story saves. This is a beta. Run only in offline story mode.
 
