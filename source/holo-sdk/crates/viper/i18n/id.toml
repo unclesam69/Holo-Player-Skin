@@ -1,0 +1,44 @@
+# VIper's own in-game strings (Indonesian). Keys and {placeholders} stay as they are in
+# every language; see docs/writing-a-mod.md, "Translations".
+
+# The menu's search field ("Search: abc_") and the row shown when a search finds nothing.
+menu.search = "Cari:"
+menu.no_matches = "Tidak ada yang cocok"
+
+# The controller (L3 + R3) picker listing every mod menu.
+pad.picker_title = "Mod VIper"
+
+# The text prompt (a menu page asking for a line of text).
+prompt.ok = "OK"
+prompt.cancel = "Batal"
+prompt.enter_accepts = "Enter untuk terima"
+prompt.escape_cancels = "Escape untuk batal"
+
+# The console menu.
+console.title = "Konsol"
+console.done = "Konsol: selesai"
+console.failed = "Konsol: gagal"
+console.command = "konsol"
+console.result = "{name}: {result}"
+console.result_failed = "{name} gagal: {error}"
+
+runtime.menu_unsupported = "VIper: menu tidak bisa ditampilkan di build game ini"
+
+# Why something failed (Error::localized).
+error.not_in_game = "Belum masuk game (tidak ada pemain)"
+error.entity_gone = "Sudah tidak ada"
+error.unknown_model = "Game tidak punya model itu"
+error.wrong_model_kind = "Jenis model salah"
+error.model_streaming = "Model masih dimuat"
+error.model_not_loaded = "Model tidak termuat tepat waktu"
+error.unknown_weapon = "Game tidak punya senjata itu"
+error.no_inventory = "Tidak ada inventaris"
+error.not_found = "Tidak ditemukan apa pun"
+error.invalid_argument = "Nilai tidak valid: {what}"
+error.refused = "Game menolak: {what}"
+error.unsupported = "Belum didukung di build game ini: {what}"
+error.io = "Kesalahan file: {what}"
+error.no_such_export = "Mod tidak ada (atau tidak berjalan)"
+error.busy = "Mod lain sedang sibuk, coba lagi"
+error.not_ready = "Belum siap"
+error.failed = "Gagal: {what}"

@@ -1,0 +1,45 @@
+[keys]
+menu = "F3"
+toggle = "F2"
+
+[mod]
+play_as = "lucia"
+enabled = true
+remember = false
+from = "lucia"
+to = "glb:Holo.glb"
+rig = "humanoid"
+native_mesh = true
+debug = false
+native_multi = true
+hide_original = true
+# Holo hands 51
+# Native swap layout (Jason): whole head on the body part (its shader draws hair/face right),
+# everything else on the old head part with exact bones in spare palette slots.
+native_head_all_body = true
+native_face_comp = "@Head"
+native_spare_slots = 34
+native_ch31 = 1
+native_avoid = 0
+native_spare_all = true
+native_flat = 3
+native_color_mask = 3
+native_shared_detail_flat = 15
+native_lower_mirror = 0
+native_lower_fill = ""
+native_sticky_link = false
+native_link_instance = false
+native_spare_face = true
+native_face_fit = true
+native_mips = true
+native_retarget_arms = false
+native_arm_comp = "@L_Forearm"
+native_pin = "Head=@Head,Spine3=@L_Forearm,Spine2=@L_Forearm,Spine=@L_Forearm,L_Clavicle=@L_Forearm,R_Clavicle=@L_Forearm,Hips=1,L_Thigh=5,R_Thigh=5,L_Calf=7,R_Calf=7,L_Foot=7,R_Foot=7,L_Toe=7,R_Toe=7"
+photo = false
+photo_time = "13:00"
+photo_weather = "Sunny"
+photo_delay = 50
+photo_hold = 5
+photo_at = "-2343.39, -5522.73, 3.06, -157.5"
+native_keep_palette = false
+native_spare_low = true

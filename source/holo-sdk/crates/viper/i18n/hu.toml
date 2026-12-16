@@ -1,0 +1,44 @@
+# VIper's own in-game strings (Hungarian). Keys and {placeholders} stay as they are in
+# every language; see docs/writing-a-mod.md, "Translations".
+
+# The menu's search field ("Search: abc_") and the row shown when a search finds nothing.
+menu.search = "Keresés:"
+menu.no_matches = "Nincs találat"
+
+# The controller (L3 + R3) picker listing every mod menu.
+pad.picker_title = "VIper modok"
+
+# The text prompt (a menu page asking for a line of text).
+prompt.ok = "OK"
+prompt.cancel = "Mégse"
+prompt.enter_accepts = "Enter: elfogadás"
+prompt.escape_cancels = "Escape: mégse"
+
+# The console menu.
+console.title = "Konzol"
+console.done = "Konzol: kész"
+console.failed = "Konzol: sikertelen"
+console.command = "konzol"
+console.result = "{name}: {result}"
+console.result_failed = "{name} sikertelen: {error}"
+
+runtime.menu_unsupported = "VIper: a menü nem jeleníthető meg ebben a játékbuildben"
+
+# Why something failed (Error::localized).
+error.not_in_game = "Még nem vagy játékban (nincs játékos)"
+error.entity_gone = "Már nem létezik"
+error.unknown_model = "A játékban nincs ilyen modell"
+error.wrong_model_kind = "Rossz modelltípus"
+error.model_streaming = "A modell még töltődik"
+error.model_not_loaded = "A modell nem töltődött be időben"
+error.unknown_weapon = "A játékban nincs ilyen fegyver"
+error.no_inventory = "Nincs felszerelés"
+error.not_found = "Nincs találat"
+error.invalid_argument = "Érvénytelen érték: {what}"
+error.refused = "A játék elutasította: {what}"
+error.unsupported = "Ebben a játékbuildben még nem támogatott: {what}"
+error.io = "Fájlhiba: {what}"
+error.no_such_export = "Nincs ilyen mod (vagy nem fut)"
+error.busy = "A másik mod foglalt, próbáld újra"
+error.not_ready = "Még nem áll készen"
+error.failed = "Sikertelen: {what}"

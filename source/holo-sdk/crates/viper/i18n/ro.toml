@@ -1,0 +1,44 @@
+# VIper's own in-game strings (Romanian). Keys and {placeholders} stay as they are in
+# every language; see docs/writing-a-mod.md, "Translations".
+
+# The menu's search field ("Search: abc_") and the row shown when a search finds nothing.
+menu.search = "Caută:"
+menu.no_matches = "Niciun rezultat"
+
+# The controller (L3 + R3) picker listing every mod menu.
+pad.picker_title = "Moduri VIper"
+
+# The text prompt (a menu page asking for a line of text).
+prompt.ok = "OK"
+prompt.cancel = "Anulează"
+prompt.enter_accepts = "Enter confirmă"
+prompt.escape_cancels = "Escape anulează"
+
+# The console menu.
+console.title = "Consolă"
+console.done = "Consolă: gata"
+console.failed = "Consolă: eșuat"
+console.command = "consolă"
+console.result = "{name}: {result}"
+console.result_failed = "{name} a eșuat: {error}"
+
+runtime.menu_unsupported = "VIper: meniul nu poate fi afișat în acest build al jocului"
+
+# Why something failed (Error::localized).
+error.not_in_game = "Nu ești încă în joc (niciun jucător)"
+error.entity_gone = "Nu mai există"
+error.unknown_model = "Jocul nu are acest model"
+error.wrong_model_kind = "Tip greșit de model"
+error.model_streaming = "Modelul încă se încarcă"
+error.model_not_loaded = "Modelul nu s-a încărcat la timp"
+error.unknown_weapon = "Jocul nu are această armă"
+error.no_inventory = "Niciun inventar"
+error.not_found = "Nu s-a găsit nimic"
+error.invalid_argument = "Valoare invalidă: {what}"
+error.refused = "Jocul a refuzat: {what}"
+error.unsupported = "Încă nu e acceptat în acest build al jocului: {what}"
+error.io = "Eroare de fișier: {what}"
+error.no_such_export = "Modul nu există (sau nu rulează)"
+error.busy = "Celălalt mod e ocupat, încearcă din nou"
+error.not_ready = "Încă nu e gata"
+error.failed = "Eșuat: {what}"

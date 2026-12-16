@@ -1,0 +1,37 @@
+[package]
+name = "viper-model-replacement"
+description = "VIper model replacement and character swap: replace any ped, vehicle, or object with another in-game model (model -> model swaps, forced outfits, Appearance Menu presets, copy the nearest NPC) or an external .glb / .vrm 3D mesh."
+version = "0.3.22"
+edition = "2021"
+license = "LGPL-2.1-or-later"
+publish = false
+
+# A mod is its own workspace: it is always built for x86_64-pc-windows-msvc (see .cargo/config.toml).
+[workspace]
+
+[lib]
+name = "viper_model_replacement"
+crate-type = ["cdylib"]
+
+[dependencies]
+viper = { path = "../holo-sdk/crates/viper" }
+viper-rt = { path = "../holo-sdk/crates/viper-rt" }
+miniz_oxide = { version = "0.9", default-features = false, features = ["with-alloc"] }
+zune-jpeg = { version = "0.5", default-features = false }
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+opt-level = 3
+lto = true
+codegen-units = 1
+debug = false
+strip = true
+
+[features]
+# Set by the private bundle when it links this mod in (skips the standalone registration).
+model_replacement = []
+# Test-only config commands (`selftest = "..."`): never in a release build.
+selftest = []

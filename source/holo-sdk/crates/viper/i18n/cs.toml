@@ -1,0 +1,44 @@
+# VIper's own in-game strings (Czech). Keys and {placeholders} stay as they are in
+# every language; see docs/writing-a-mod.md, "Translations".
+
+# The menu's search field ("Search: abc_") and the row shown when a search finds nothing.
+menu.search = "Hledat:"
+menu.no_matches = "Žádné výsledky"
+
+# The controller (L3 + R3) picker listing every mod menu.
+pad.picker_title = "Mody VIper"
+
+# The text prompt (a menu page asking for a line of text).
+prompt.ok = "OK"
+prompt.cancel = "Zrušit"
+prompt.enter_accepts = "Enter potvrdí"
+prompt.escape_cancels = "Escape zruší"
+
+# The console menu.
+console.title = "Konzole"
+console.done = "Konzole: hotovo"
+console.failed = "Konzole: selhalo"
+console.command = "konzole"
+console.result = "{name}: {result}"
+console.result_failed = "{name} selhalo: {error}"
+
+runtime.menu_unsupported = "VIper: menu nelze v tomto buildu hry zobrazit"
+
+# Why something failed (Error::localized).
+error.not_in_game = "Ještě nejste ve hře (žádný hráč)"
+error.entity_gone = "Už neexistuje"
+error.unknown_model = "Hra takový model nemá"
+error.wrong_model_kind = "Nesprávný druh modelu"
+error.model_streaming = "Model se ještě načítá"
+error.model_not_loaded = "Model se nenačetl včas"
+error.unknown_weapon = "Hra takovou zbraň nemá"
+error.no_inventory = "Žádný inventář"
+error.not_found = "Nic nenalezeno"
+error.invalid_argument = "Neplatná hodnota: {what}"
+error.refused = "Hra odmítla: {what}"
+error.unsupported = "V tomto buildu hry zatím nepodporováno: {what}"
+error.io = "Chyba souboru: {what}"
+error.no_such_export = "Takový mod neexistuje (nebo neběží)"
+error.busy = "Druhý mod je zaneprázdněn, zkuste to znovu"
+error.not_ready = "Ještě není připraveno"
+error.failed = "Selhalo: {what}"

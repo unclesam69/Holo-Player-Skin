@@ -1,0 +1,127 @@
+diff --git a/apps/larp/build.rs b/apps/larp/build.rs
+index e12b6ad..125fd6e 100644
+--- a/apps/larp/build.rs
++++ b/apps/larp/build.rs
+@@ -27,6 +27,8 @@ use std::process::Command;
+ use std::time::SystemTime;
+ 
+ fn main() {
++    println!("cargo:rustc-link-arg-bins=/EXPORT:HoloSubmitV1");
++    println!("cargo:rustc-link-arg-bins=/EXPORT:HoloRefreshV1");
+     println!("cargo:rerun-if-changed=build.rs");
+     if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+         println!("cargo:rustc-link-arg-bins=/EXPORT:D3D12SDKVersion,DATA");
+diff --git a/crates/larp-gpu/src/host.rs b/crates/larp-gpu/src/host.rs
+index a02a930..8fe5469 100644
+--- a/crates/larp-gpu/src/host.rs
++++ b/crates/larp-gpu/src/host.rs
+@@ -14940,6 +14940,9 @@ impl Host {
+             };
+             let copy_src = sl_warped.as_ref().or(direct_warped.as_ref()).unwrap_or(texture);
+             list.CopyResource(&back, copy_src);
++            if let Some(holo)=crate::overlay::record_holo(self,list,&back,format,width,height){
++                copy.hold(Box::new(holo));
++            }
+             if let Some(ref w) = sl_warped {
+                 copy.hold(Box::new(w.clone()));
+             }
+diff --git a/crates/larp-gpu/src/overlay.rs b/crates/larp-gpu/src/overlay.rs
+index d496090..9f52a58 100644
+--- a/crates/larp-gpu/src/overlay.rs
++++ b/crates/larp-gpu/src/overlay.rs
+@@ -759,11 +759,94 @@ fn picture(place: Place, drawn: u64, look_of: impl FnOnce(&Panel) -> Option<Look
+     Some((number, raster(&panel, look), look))
+ }
+ 
+-pub(crate) use copy::{PreparedPanels, prepare, record};
++pub(crate) use copy::{PreparedPanels, prepare, record, record_holo};
+ use copy::{CornerOutput, Prepared, prepare_corner};
+ 
+ /// The copy of the drawn panel into the back buffer (D3D12).
+ mod copy {
++    // Holo is rasterized by the story mod. Only this presentation path writes the backbuffer.
++    use std::sync::atomic::{AtomicU64,Ordering};
++    static VIEW: AtomicU64=AtomicU64::new((1280<<32)|720);
++    struct Avatar { x:u32, y:u32, w:u32, h:u32, pixels:Vec<u8>, spans:Vec<[u32;3]>, time:std::time::Instant }
++    static AVATAR: Mutex<Option<Avatar>>=Mutex::new(None);
++
++    /// For the story mod's in-game mesh swap: title memory at `address` (a title GPU address)
++    /// was rewritten in place after the host copy took it. Buffers read through bindless heaps
++    /// are not brought up to date by draws, and writes through another view of the same memory
++    /// escape the write watch, so the range is copied whole into its host copy now (its card
++    /// side, if any, follows before the next submission). Returns the bytes copied; 0 when no
++    /// host copy holds the range yet (its first use will copy it).
++    #[unsafe(no_mangle)]
++    pub unsafe extern "C" fn HoloRefreshV1(address:u64,len:u64)->u64 {
++        // Bits 56..: how it went (1 host copy refreshed, 2 fed heap announced, 3 copy held by
++        // the layer, nothing taken). Bits 0..56: bytes.
++        if address==0 || len==0 || len>(256<<20) {return 0}
++        // A CPU (system) address of streamed memory: every piece over it goes up again, as at
++        // a vertex copy's fill (the meshlet buffers' GPU addresses are pieces, which are sent
++        // only at their making).
++        if !crate::pieces::holds(address,len) {
++            crate::pieces::filled(address as usize,len as usize);
++        }
++        if crate::heapfeed::holds(address,len) {
++            crate::heapfeed::layer_wrote(address as usize,len as usize);
++            return (2u64<<56)|len;
++        }
++        let Some(copy)=crate::shadow::find(address,len) else {return 0};
++        if copy.only_held() {return 3u64<<56}
++        let (_,copied,_)=copy.take_exact(&[(address as usize,(address+len) as usize)]);
++        (1u64<<56)|copied as u64
++    }
++
++    #[unsafe(no_mangle)]
++    pub unsafe extern "C" fn HoloSubmitV1(x:u32,y:u32,w:u32,h:u32,pixels:*const u8,spans:*const [u32;3],count:u32)->u64 {
++        let size=VIEW.load(Ordering::Relaxed);
++        if w==0 && h==0 && x==1 {return size;}
++        let mut locked=AVATAR.lock().unwrap_or_else(|e| e.into_inner());
++        if pixels.is_null() || spans.is_null() || count==0 || count>65536 || w==0 || h==0 ||
++           x.saturating_add(w)>(size>>32) as u32 || y.saturating_add(h)>size as u32 || w>8192 || h>4320 {
++            *locked=None;return size;
++        }
++        // SAFETY: the client passes exactly w*h RGBA pixels and count rows, copied here before returning.
++        let rgba=unsafe{std::slice::from_raw_parts(pixels,w as usize*h as usize*4)};
++        let rows=unsafe{std::slice::from_raw_parts(spans,count as usize)};
++        let mut a=locked.take().unwrap_or_else(||Avatar{x,y,w,h,pixels:Vec::new(),spans:Vec::new(),time:std::time::Instant::now()});
++        a.x=x;a.y=y;a.w=w;a.h=h;a.time=std::time::Instant::now();
++        a.pixels.clear();a.pixels.extend_from_slice(rgba);
++        a.spans.clear();a.spans.extend_from_slice(rows);
++        *locked=Some(a);
++        size
++    }
++    pub(crate) fn record_holo(host:&crate::host::Host,list:&ID3D12GraphicsCommandList,back:&ID3D12Resource,
++        format:DXGI_FORMAT,width:u32,height:u32)->Option<ID3D12Resource>{
++        VIEW.store(((width as u64)<<32)|height as u64,Ordering::Relaxed);
++        let locked=AVATAR.lock().ok()?;
++        let a=locked.as_ref()?;
++        if a.time.elapsed().as_millis()>450 || a.x+a.w>width || a.y+a.h>height {return None}
++        if format!=DXGI_FORMAT_R8G8B8A8_UNORM && format!=DXGI_FORMAT_B8G8R8A8_UNORM {return None}
++        let pitch=(a.w*4).next_multiple_of(256);
++        let (buf,ptr)=host.upload_buffer(crate::hostmem::Pool::Upload,pitch as u64*a.h as u64)?;
++        for (y,row) in a.pixels.chunks_exact(a.w as usize*4).enumerate(){
++            // SAFETY: row length fits the aligned pitch of this mapped upload.
++            unsafe{let dst=ptr.add(y*pitch as usize);
++            if format==DXGI_FORMAT_R8G8B8A8_UNORM {std::ptr::copy_nonoverlapping(row.as_ptr(),dst,row.len());}
++            else{ for (i,p) in row.chunks_exact(4).enumerate(){std::ptr::write_unaligned(dst.add(i*4).cast::<[u8;4]>(),[p[2],p[1],p[0],p[3]]);} }}
++        }
++        let fp=D3D12_PLACED_SUBRESOURCE_FOOTPRINT{Offset:0,Footprint:D3D12_SUBRESOURCE_FOOTPRINT{
++            Format:format,Width:a.w,Height:a.h,Depth:1,RowPitch:pitch}};
++        // SAFETY: both resources live through command execution. The caller retains the upload.
++        unsafe{
++            let to=D3D12_TEXTURE_COPY_LOCATION{pResource:std::mem::transmute_copy(back),Type:D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,Anonymous:D3D12_TEXTURE_COPY_LOCATION_0{SubresourceIndex:0}};
++            let from=D3D12_TEXTURE_COPY_LOCATION{pResource:std::mem::transmute_copy(&buf),Type:D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,Anonymous:D3D12_TEXTURE_COPY_LOCATION_0{PlacedFootprint:fp}};
++            for &[y,l,r] in &a.spans{
++                if y<a.h && l<r && r<=a.w {
++                    let rect=D3D12_BOX{left:l,top:y,front:0,right:r,bottom:y+1,back:1};
++                    list.CopyTextureRegion(&to,a.x+l,a.y+y,0,&from,Some(&rect));
++                }
++            }
++        }
++        Some(buf)
++    }
++
+     use std::sync::Mutex;
+ 
+     use windows::Win32::Graphics::Direct3D12::*;

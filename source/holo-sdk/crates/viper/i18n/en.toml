@@ -1,0 +1,44 @@
+# VIper's own in-game strings (English, the source). Keys and {placeholders} stay as they are in
+# every language; see docs/writing-a-mod.md, "Translations".
+
+# The menu's search field ("Search: abc_") and the row shown when a search finds nothing.
+menu.search = "Search:"
+menu.no_matches = "No matches"
+
+# The controller (L3 + R3) picker listing every mod menu.
+pad.picker_title = "VIper Mods"
+
+# The text prompt (a menu page asking for a line of text).
+prompt.ok = "OK"
+prompt.cancel = "Cancel"
+prompt.enter_accepts = "Enter accepts"
+prompt.escape_cancels = "Escape cancels"
+
+# The console menu.
+console.title = "Console"
+console.done = "Console: done"
+console.failed = "Console: failed"
+console.command = "console"
+console.result = "{name}: {result}"
+console.result_failed = "{name} failed: {error}"
+
+runtime.menu_unsupported = "VIper: the menu can't be shown in this game build"
+
+# Why something failed (Error::localized).
+error.not_in_game = "Not in the game yet (no player)"
+error.entity_gone = "It no longer exists"
+error.unknown_model = "The game has no such model"
+error.wrong_model_kind = "Wrong kind of model"
+error.model_streaming = "The model is still loading"
+error.model_not_loaded = "The model did not load in time"
+error.unknown_weapon = "The game has no such weapon"
+error.no_inventory = "No inventory"
+error.not_found = "Nothing found"
+error.invalid_argument = "Invalid value: {what}"
+error.refused = "The game refused: {what}"
+error.unsupported = "Not supported in this game build yet: {what}"
+error.io = "File error: {what}"
+error.no_such_export = "No such mod (or it isn't running)"
+error.busy = "The other mod is busy, try again"
+error.not_ready = "Not ready yet"
+error.failed = "Failed: {what}"

@@ -1,0 +1,8 @@
+local/
+**/target/
+**/__pycache__/
+*.log
+*.pmx
+*.glb
+*.tex
+*.pdb

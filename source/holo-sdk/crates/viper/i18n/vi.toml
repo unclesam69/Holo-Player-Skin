@@ -1,0 +1,44 @@
+# Chuỗi trong game của VIper (tiếng Việt). Khóa và {placeholder} giữ nguyên như bản tiếng Anh;
+# xem docs/writing-a-mod.md, "Translations".
+
+# Ô tìm kiếm của menu ("Tìm: abc_") và dòng hiện khi tìm không thấy gì.
+menu.search = "Tìm:"
+menu.no_matches = "Không có kết quả"
+
+# Bảng chọn bằng tay cầm (L3 + R3) liệt kê mọi menu mod.
+pad.picker_title = "Mod VIper"
+
+# Hộp nhập chữ (một trang menu yêu cầu nhập một dòng chữ).
+prompt.ok = "OK"
+prompt.cancel = "Hủy"
+prompt.enter_accepts = "Enter để xác nhận"
+prompt.escape_cancels = "Escape để hủy"
+
+# Menu console.
+console.title = "Console"
+console.done = "Console: xong"
+console.failed = "Console: thất bại"
+console.command = "lệnh"
+console.result = "{name}: {result}"
+console.result_failed = "{name} thất bại: {error}"
+
+runtime.menu_unsupported = "VIper: không thể hiện menu trong bản game này"
+
+# Lý do thất bại (Error::localized).
+error.not_in_game = "Chưa vào game (chưa có người chơi)"
+error.entity_gone = "Nó không còn tồn tại"
+error.unknown_model = "Game không có model này"
+error.wrong_model_kind = "Sai loại model"
+error.model_streaming = "Model vẫn đang tải"
+error.model_not_loaded = "Model không tải kịp"
+error.unknown_weapon = "Game không có vũ khí này"
+error.no_inventory = "Không có túi đồ"
+error.not_found = "Không tìm thấy gì"
+error.invalid_argument = "Giá trị không hợp lệ: {what}"
+error.refused = "Game từ chối: {what}"
+error.unsupported = "Bản game này chưa hỗ trợ: {what}"
+error.io = "Lỗi file: {what}"
+error.no_such_export = "Không có mod này (hoặc mod không chạy)"
+error.busy = "Mod kia đang bận, hãy thử lại"
+error.not_ready = "Chưa sẵn sàng"
+error.failed = "Thất bại: {what}"

@@ -1,0 +1,1829 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Model Swapper</title>
+<style>
+  :root {
+    --surface: rgba(255, 255, 255, 0.04);
+    --surface-hi: rgba(255, 255, 255, 0.075);
+    --tile: rgba(12, 15, 25, 0.86);
+    --border: rgba(255, 255, 255, 0.09);
+    --border-hi: rgba(255, 255, 255, 0.2);
+    --text: #f4f6fb;
+    --text-dim: #9aa4bf;
+    --text-muted: #687391;
+    --pink: #ff3e8a;
+    --amber: #ff9a44;
+    --cyan: #22d3ee;
+    --green: #34d399;
+    --red: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: transparent;
+    color: var(--text);
+    font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    line-height: 1.4;
+    padding: 2px;
+  }
+  .stack { display: flex; flex-direction: column; gap: 12px; }
+
+  /* Top control bar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 13px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    flex-wrap: wrap;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .topbar-right { display: flex; align-items: center; gap: 7px; }
+  .toggle-label { display: flex; align-items: center; gap: 9px; cursor: pointer; }
+  .toggle-label strong { font-size: 12.5px; font-weight: 600; }
+  .switch { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+  .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .track {
+    width: 36px; height: 20px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid var(--border-hi);
+    position: relative;
+    transition: background 0.18s ease;
+  }
+  .thumb {
+    position: absolute; top: 2px; left: 2px;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #fff;
+    transition: transform 0.18s ease;
+  }
+  .switch input:checked + .track {
+    background: linear-gradient(135deg, var(--pink), var(--amber));
+    border-color: transparent;
+  }
+  .switch input:checked + .track .thumb { transform: translateX(16px); }
+
+  .icon-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    border: 1px solid var(--border-hi);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-dim);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s ease;
+  }
+  .icon-pill:hover, .icon-pill.active {
+    color: var(--text);
+    border-color: var(--cyan);
+    background: rgba(34, 211, 238, 0.12);
+  }
+  .btn-save {
+    border: none;
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    background: linear-gradient(135deg, var(--pink), var(--amber));
+    color: #fff;
+    transition: opacity 0.15s ease;
+  }
+  .btn-save:hover { opacity: 0.92; }
+
+  /* Replacement Rule Rows */
+  .rules { display: flex; flex-direction: column; gap: 10px; }
+  .rule-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    transition: border-color 0.15s ease;
+  }
+  .rule-card:hover { border-color: var(--border-hi); }
+
+  .arrow {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(255, 62, 138, 0.18), rgba(255, 154, 68, 0.18));
+    border: 1px solid rgba(255, 154, 68, 0.35);
+    color: var(--amber);
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .targets-slot { flex-shrink: 0; }
+  .replacements-slot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Model Visual Tile */
+  .model-tile {
+    position: relative;
+    width: 126px;
+    background: var(--tile);
+    border: 1px solid var(--border-hi);
+    border-radius: 11px;
+    padding: 8px 8px 7px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.12s ease, background 0.15s ease;
+  }
+  .model-tile:hover {
+    border-color: var(--pink);
+    background: rgba(20, 24, 39, 0.96);
+    transform: translateY(-1px);
+  }
+  .model-tile.target-tile:hover { border-color: var(--cyan); }
+
+  .tile-actions {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    display: flex;
+    gap: 3px;
+    z-index: 2;
+  }
+  .tile-btn {
+    width: 21px;
+    height: 21px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(10, 12, 20, 0.86);
+    color: var(--text-dim);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 11px;
+    line-height: 1;
+    transition: all 0.12s ease;
+  }
+  .tile-btn:hover { color: #fff; border-color: var(--cyan); background: rgba(34, 211, 238, 0.25); }
+  .tile-btn.del:hover { color: #fff; border-color: var(--red); background: rgba(251, 113, 133, 0.35); }
+
+  .tile-visual {
+    width: 78px;
+    height: 78px;
+    border-radius: 9px;
+    background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.35));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .tile-visual img {
+    width: 74px;
+    height: 74px;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
+  }
+  .tile-name {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+  }
+  .tile-meta {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .tile-badge {
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 2px 5px;
+    border-radius: 5px;
+    background: rgba(34, 211, 238, 0.18);
+    color: var(--cyan);
+  }
+  .tile-badge.glb { background: rgba(255, 62, 138, 0.22); color: #ff7ab0; }
+  .tile-badge.target { background: rgba(255, 154, 68, 0.2); color: var(--amber); }
+
+  /* Right-side + and delete rule buttons */
+  .row-right {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .btn-plus {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px dashed rgba(34, 211, 238, 0.45);
+    background: rgba(34, 211, 238, 0.08);
+    color: var(--cyan);
+    font-size: 19px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .btn-plus:hover {
+    background: rgba(34, 211, 238, 0.22);
+    border-style: solid;
+    color: #fff;
+  }
+  .btn-row-del {
+    width: 28px;
+    height: 24px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn-row-del:hover {
+    color: var(--red);
+    background: rgba(251, 113, 133, 0.14);
+    border-color: rgba(251, 113, 133, 0.3);
+  }
+
+  /* Add rule bar */
+  .add-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn-add-rule {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px dashed var(--border-hi);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-dim);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s ease;
+  }
+  .btn-add-rule:hover {
+    border-color: var(--pink);
+    border-style: solid;
+    color: #fff;
+    background: rgba(255, 62, 138, 0.12);
+  }
+  .status-text { font-size: 11.5px; color: var(--text-muted); }
+  .status-text.ok { color: var(--green); }
+
+  /* Collapsible Settings Drawers */
+  .drawer {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 12px 14px;
+  }
+  .drawer.hidden { display: none; }
+  .drawer-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--cyan);
+    margin-bottom: 10px;
+  }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; color: var(--text-dim); }
+  input[type="text"], input[type="number"], select {
+    width: 100%;
+    background: rgba(10, 12, 19, 0.88);
+    border: 1px solid var(--border-hi);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 6px 9px;
+    font-size: 12px;
+    font-family: inherit;
+    outline: none;
+  }
+  input:focus, select:focus { border-color: var(--pink); }
+  .mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+  .checks { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 9px; font-size: 12px; color: var(--text-dim); }
+  .checks label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .native-opt {
+    margin-top: 10px;
+    padding: 9px 11px;
+    border-radius: 9px;
+    background: rgba(34, 211, 238, 0.05);
+    border: 1px solid rgba(34, 211, 238, 0.18);
+  }
+  .native-opt label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .native-opt .opt-hint {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    margin-left: 20px;
+  }
+  .native-opt .opt-hint b { color: var(--text-dim); font-weight: 600; }
+  .native-opt .pack-url { color: var(--cyan); user-select: all; }
+  .native-opt .pack-status:empty { display: none; }
+  .native-opt .pack-status.ok { color: var(--green); }
+  .native-opt .pack-status.missing { color: var(--amber); }
+
+  /* Facial Expressions Collapsible Card */
+  .facial-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    overflow: hidden;
+    transition: border-color 0.15s ease;
+  }
+  .facial-card:hover { border-color: var(--border-hi); }
+  .facial-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .facial-head-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .facial-chevron {
+    display: inline-block;
+    font-size: 11px;
+    color: var(--text-dim);
+    transition: transform 0.16s ease;
+  }
+  .facial-card.collapsed .facial-chevron { transform: rotate(-90deg); }
+  .facial-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .facial-badge {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(34, 211, 238, 0.14);
+    border: 1px solid rgba(34, 211, 238, 0.3);
+    color: var(--cyan);
+    white-space: nowrap;
+  }
+  .facial-badge.muted {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: var(--border);
+    color: var(--text-muted);
+  }
+  .facial-badge.active {
+    background: linear-gradient(135deg, rgba(255, 62, 138, 0.2), rgba(255, 154, 68, 0.18));
+    border-color: rgba(255, 154, 68, 0.4);
+    color: #ffd1a6;
+  }
+  .facial-reset {
+    border: 1px solid var(--border-hi);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-dim);
+    border-radius: 7px;
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.14s ease;
+  }
+  .facial-reset:hover {
+    color: #fff;
+    border-color: var(--pink);
+    background: rgba(255, 62, 138, 0.16);
+  }
+  .facial-body {
+    padding: 12px 14px 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .facial-card.collapsed .facial-body { display: none; }
+  .facial-controls { display: flex; flex-direction: column; gap: 11px; transition: opacity 0.16s ease; }
+  .facial-controls.is-off { opacity: 0.48; }
+  .seg-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .seg-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-dim);
+  }
+  .seg-group {
+    display: inline-grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 3px;
+  }
+  .seg-btn {
+    border: none;
+    border-radius: 6px;
+    padding: 5px 11px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    background: transparent;
+    color: var(--text-dim);
+    transition: all 0.14s ease;
+  }
+  .seg-btn:hover { color: var(--text); }
+  .seg-btn.active {
+    background: linear-gradient(135deg, var(--pink), var(--amber));
+    color: #fff;
+  }
+  .preset-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .preset-chip {
+    border: 1px solid var(--border-hi);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-dim);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.14s ease;
+  }
+  .preset-chip:hover {
+    color: var(--text);
+    border-color: var(--cyan);
+    background: rgba(34, 211, 238, 0.12);
+  }
+  .preset-chip.active {
+    color: #fff;
+    border-color: rgba(255, 62, 138, 0.65);
+    background: linear-gradient(135deg, rgba(255, 62, 138, 0.28), rgba(255, 154, 68, 0.24));
+  }
+  .facial-sliders {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px 14px;
+  }
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: rgba(10, 12, 19, 0.52);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 7px 9px 8px;
+  }
+  .slider-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11px;
+  }
+  .slider-meta label { color: var(--text-dim); font-weight: 500; }
+  .slider-val {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--cyan);
+    min-width: 40px;
+    text-align: right;
+  }
+  .slider-row input[type="range"] {
+    width: 100%;
+    height: 4px;
+    appearance: none;
+    -webkit-appearance: none;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    outline: none;
+    cursor: pointer;
+  }
+  .slider-row input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--pink), var(--amber));
+    border: 1.5px solid #fff;
+    box-shadow: 0 0 6px rgba(255, 62, 138, 0.55);
+    cursor: pointer;
+  }
+  .slider-row input[type="range"]::-moz-range-thumb {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--pink), var(--amber));
+    border: 1.5px solid #fff;
+    box-shadow: 0 0 6px rgba(255, 62, 138, 0.55);
+    cursor: pointer;
+  }
+  .facial-footer {
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .facial-footer label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+
+  /* Modal Picker */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 7, 13, 0.78);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 50;
+  }
+  .modal-backdrop.hidden { display: none; }
+  .modal {
+    width: 100%;
+    max-width: 580px;
+    max-height: 540px;
+    overflow-y: auto;
+    background: #101422;
+    border: 1px solid var(--border-hi);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-head h3 { font-size: 14px; font-weight: 700; }
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 3px;
+  }
+  .tab {
+    border: none;
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text-dim);
+  }
+  .tab.active {
+    background: linear-gradient(135deg, var(--pink), var(--amber));
+    color: #fff;
+  }
+  .picker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 8px;
+  }
+  .picker-tile {
+    background: var(--tile);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: all 0.13s ease;
+  }
+  .picker-tile:hover {
+    border-color: var(--pink);
+    background: rgba(255, 62, 138, 0.12);
+    transform: translateY(-1px);
+  }
+  .picker-tile .tile-visual { width: 68px; height: 68px; }
+  .picker-tile .tile-visual img { width: 64px; height: 64px; }
+  .custom-row {
+    display: flex;
+    gap: 7px;
+    align-items: flex-end;
+    padding-top: 4px;
+    border-top: 1px solid var(--border);
+  }
+  .custom-row .field { flex: 1; }
+</style>
+</head>
+<body>
+  <div class="stack">
+    <div class="topbar">
+      <div class="topbar-left">
+        <label class="toggle-label">
+          <span class="switch">
+            <input id="enabled" type="checkbox" />
+            <span class="track"><span class="thumb"></span></span>
+          </span>
+          <strong>Auto-Enable on Start</strong>
+        </label>
+        <label class="toggle-label" title="On: a rule saved in game (F8, Save settings) comes back each time the game starts, instead of these rules. Off: every start uses only the rules on this page. Clear saved rules is in the F8 menu.">
+          <span class="switch">
+            <input id="remember" type="checkbox" checked />
+            <span class="track"><span class="thumb"></span></span>
+          </span>
+          <strong>Remember rules between sessions</strong>
+        </label>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="icon-pill" id="btnOpts">&#9881; Mesh Options</button>
+        <button type="button" class="icon-pill" id="btnKeys">&#9000; Hotkeys</button>
+        <button type="button" class="icon-pill" id="disableBtn" title="Use the original models from the next game launch. To change models while you play, open the mod's menu in game (F8 by default).">Restore</button>
+        <button type="button" class="btn-save" id="applyBtn" title="Save these replacements for the next game launch. The launcher closes while you play: to change models in game, open the mod's menu (F8 by default).">&#9889; Apply</button>
+      </div>
+    </div>
+
+    <div class="rules" id="rulesHost"></div>
+
+    <div class="add-bar">
+      <button type="button" class="btn-add-rule" id="addRuleBtn">+ Add Replacement Rule</button>
+      <span id="status" class="status-text">Saved to mods/viper_model_replacement.toml</span>
+    </div>
+
+    <div class="facial-card" id="facialCard">
+      <div class="facial-head" id="facialHead">
+        <div class="facial-head-left">
+          <span class="facial-chevron">&#9662;</span>
+          <span class="facial-title">Facial Expressions</span>
+          <span class="facial-badge muted" id="facialStatusBadge">Neutral</span>
+        </div>
+        <button type="button" class="facial-reset" id="facialResetBtn">Reset</button>
+      </div>
+      <div class="facial-body">
+        <div class="seg-row">
+          <span class="seg-label">Target</span>
+          <div class="seg-group" id="facialTargetGroup">
+            <button type="button" class="seg-btn active" data-target="player">Player</button>
+            <button type="button" class="seg-btn" data-target="all">All Peds</button>
+            <button type="button" class="seg-btn" data-target="off">Off</button>
+          </div>
+        </div>
+        <div class="facial-controls" id="facialControls">
+          <div class="preset-chips" id="facialPresets"></div>
+          <div class="facial-sliders" id="facialSliders"></div>
+          <div class="facial-footer">
+            <label><input id="facial_additive" type="checkbox" checked /> Layer over Cutscene &amp; Speech Animations</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer hidden" id="drawerOpts">
+      <div class="drawer-title">External .glb Mesh Options</div>
+      <div class="grid-3">
+        <div class="field">
+          <label for="scale">Scale</label>
+          <input id="scale" type="number" step="0.05" min="0.05" max="50" value="1.0" />
+        </div>
+        <div class="field">
+          <label for="z_offset">Z-Offset (m)</label>
+          <input id="z_offset" type="number" step="0.05" min="-10" max="10" value="-1.0" />
+        </div>
+        <div class="field">
+          <label for="rig">Animation Rig</label>
+          <select id="rig">
+            <option value="humanoid">Humanoid (6-Bone)</option>
+            <option value="quadruped">Quadruped Gallop</option>
+            <option value="none">Rigid (None)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="shadow">Ground Shadow (m / none)</label>
+          <input id="shadow" type="text" class="mono" value="0.62" />
+        </div>
+        <div class="field">
+          <label for="max_distance">Max Distance (m)</label>
+          <input id="max_distance" type="number" step="5" min="5" max="500" value="75" />
+        </div>
+        <div class="field">
+          <label for="base_slot">scene3d Base Slot</label>
+          <input id="base_slot" type="number" min="0" max="63" value="32" />
+        </div>
+      </div>
+      <div class="checks">
+        <label><input id="hide_original" type="checkbox" checked /> Hide original entity</label>
+        <label><input id="skip_in_vehicle" type="checkbox" checked /> Skip when in vehicle</label>
+        <label><input id="occlusion_cull" type="checkbox" checked /> Occlusion culling</label>
+      </div>
+      <div class="native-opt">
+        <label><input id="native_mesh" type="checkbox" checked /> Prefer Native RAGE9 Shading &amp; Skeleton</label>
+        <div class="opt-hint">Uses RAGE9 G-buffer PBR lighting, shadows &amp; native skeleton when available</div>
+      </div>
+      <div class="native-opt">
+        <label><input id="army" type="checkbox" /> Brainrot Army</label>
+        <div class="opt-hint">Turns soldiers into Ballerina Cappuccina, Tung Tung Sahur &amp; Cappuccino Assassino, you into Ballerina Cappuccina, and the P-996 LAZER into Bombardiro Crocodilo</div>
+        <div class="opt-hint">Needs the free Brainrot models pack, a separate download: get <b>viper-brainrot-models.zip</b> from <span class="pack-url">github.com/viper-mods/mod-model-replacement/releases</span> and unzip it into your game folder, so the files land in <b>mods\models\</b>.</div>
+        <div class="opt-hint pack-status" id="armyPack"></div>
+      </div>
+      <div class="native-opt">
+        <label><input id="debug" type="checkbox" /> Debug mode</label>
+        <div class="opt-hint">Verbose diagnostic logging and debug tools. Leave off for normal play.</div>
+      </div>
+    </div>
+
+    <div class="drawer hidden" id="drawerKeys">
+      <div class="drawer-title">In-Game Hotkeys</div>
+      <div class="grid-4">
+        <div class="field"><label for="key_menu">Menu</label><input id="key_menu" type="text" class="mono" value="F8" /></div>
+        <div class="field"><label for="key_toggle">Toggle</label><input id="key_toggle" type="text" class="mono" placeholder="unbound" /></div>
+        <div class="field"><label for="key_restore_all">Restore All</label><input id="key_restore_all" type="text" class="mono" placeholder="unbound" /></div>
+        <div class="field"><label for="key_status">Status</label><input id="key_status" type="text" class="mono" placeholder="unbound" /></div>
+        <div class="field"><label for="key_copy_nearest">Copy Nearest NPC</label><input id="key_copy_nearest" type="text" class="mono" placeholder="unbound" /></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Visual Model Picker Modal -->
+  <div class="modal-backdrop hidden" id="pickerBackdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="pickerTitle">Select Model</h3>
+        <button type="button" class="tile-btn del" id="pickerClose">&#10005;</button>
+      </div>
+      <div class="tabs hidden" id="pickerTabs">
+        <button type="button" class="tab active" id="pTabGlb">External .glb Meshes</button>
+        <button type="button" class="tab" id="pTabInGame">In-Game Models</button>
+      </div>
+      <div id="pickerClothingBar" class="hidden">
+        <div class="field">
+          <label for="pickerOutfit">Forced Clothing (In-Game)</label>
+          <select id="pickerOutfit">
+            <option value="default">Target default outfit (default)</option>
+            <option value="preset:jason">Preset: Jason outfit</option>
+            <option value="preset:female">Preset: Female outfit</option>
+            <option value="">None (keep original clothing)</option>
+          </select>
+        </div>
+      </div>
+      <div class="picker-grid" id="pickerGrid"></div>
+      <div class="custom-row">
+        <div class="field">
+          <label id="pickerCustomLabel" for="pickerCustomInput">Custom hash or .glb filename</label>
+          <input id="pickerCustomInput" type="text" class="mono" placeholder="0x... or my_mesh.glb" />
+        </div>
+        <button type="button" class="icon-pill hidden" id="pickerImportBtn">+ Import .glb</button>
+        <button type="button" class="btn-save" id="pickerCustomApply">Use</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const GLB_THUMBS = {"ballerina_cappuccina.glb":"data:image/webp;base64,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","bombardiro_crocodilo.glb":"data:image/webp;base64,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","cappuccino_assassino.glb":"data:image/webp;base64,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","tralalero_tralala.glb":"data:image/webp;base64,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","tung_tung_sahur.glb":"data:image/webp;base64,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"};
+const dynamicThumbs = {};
+const dynamicGlbFiles = [];
+
+function prettyGlbName(fname) {
+  return fname.replace(/\.glb$/i, "").replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function getAllGlbCatalog() {
+  const seen = new Set();
+  const out = [];
+  for (const f of dynamicGlbFiles) {
+    const low = f.toLowerCase();
+    if (!low.endsWith(".glb") || seen.has(low)) continue;
+    seen.add(low);
+    const known = GLB_CATALOG.find((g) => g.id.toLowerCase() === low);
+    out.push({ id: f, label: known ? known.label : prettyGlbName(f) });
+  }
+  for (const g of GLB_CATALOG) {
+    if (!seen.has(g.id.toLowerCase())) {
+      seen.add(g.id.toLowerCase());
+      out.push(g);
+    }
+  }
+  return out;
+}
+
+// Live WebGL 3D .glb renderer for any custom .glb file loaded via window.viperMod.readFile
+function renderGlbBytesToDataUrl(bytes, size) {
+  try {
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (dv.getUint32(0, true) !== 0x46546c67) return null;
+    const totalLen = dv.getUint32(8, true);
+    let off = 12, gltf = null, bin = null;
+    while (off + 8 <= totalLen) {
+      const clen = dv.getUint32(off, true);
+      const ctype = dv.getUint32(off + 4, true);
+      if (ctype === 0x4e4f534a) gltf = JSON.parse(new TextDecoder().decode(bytes.subarray(off + 8, off + 8 + clen)));
+      else if (ctype === 0x004e4942) bin = bytes.subarray(off + 8, off + 8 + clen);
+      off += 8 + clen;
+    }
+    if (!gltf || !bin) return null;
+    const readAcc = (idx) => {
+      const a = gltf.accessors[idx], bv = gltf.bufferViews[a.bufferView];
+      const comps = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type] || 3;
+      const bo = (bv.byteOffset || 0) + (a.byteOffset || 0);
+      const ct = a.componentType;
+      const bpe = ct === 5126 || ct === 5125 ? 4 : ct === 5123 || ct === 5122 ? 2 : 1;
+      const stride = bv.byteStride || (comps * bpe);
+      const out = new Float32Array(a.count * comps);
+      const bdv = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
+      for (let i = 0; i < a.count; i++) {
+        const base = bo + i * stride;
+        for (let c = 0; c < comps; c++) {
+          const p = base + c * bpe;
+          let v = 0;
+          if (ct === 5126) v = bdv.getFloat32(p, true);
+          else if (ct === 5125) v = bdv.getUint32(p, true);
+          else if (ct === 5123) v = bdv.getUint16(p, true);
+          else if (ct === 5121) v = bdv.getUint8(p);
+          out[i * comps + c] = v;
+        }
+      }
+      return { data: out, count: a.count, comps, ct };
+    };
+    const posList = [], colList = [], nrmList = [];
+    let minX = 1e9, minY = 1e9, minZ = 1e9, maxX = -1e9, maxY = -1e9, maxZ = -1e9;
+    for (const mesh of (gltf.meshes || [])) {
+      for (const prim of (mesh.primitives || [])) {
+        if (!prim.attributes || prim.attributes.POSITION === undefined) continue;
+        const pos = readAcc(prim.attributes.POSITION);
+        const col = prim.attributes.COLOR_0 !== undefined ? readAcc(prim.attributes.COLOR_0) : null;
+        const idx = prim.indices !== undefined ? readAcc(prim.indices).data : null;
+        const mat = prim.material !== undefined && gltf.materials ? gltf.materials[prim.material] : null;
+        const bcf = (mat && mat.pbrMetallicRoughness && mat.pbrMetallicRoughness.baseColorFactor) || [0.85, 0.88, 0.94, 1];
+        const triCount = idx ? Math.floor(idx.length / 3) : Math.floor(pos.count / 3);
+        const step = Math.max(1, Math.floor(triCount / 22000));
+        for (let t = 0; t < triCount; t += step) {
+          const i0 = idx ? idx[t * 3] : t * 3;
+          const i1 = idx ? idx[t * 3 + 1] : t * 3 + 1;
+          const i2 = idx ? idx[t * 3 + 2] : t * 3 + 2;
+          const ax = pos.data[i0 * 3], ay = pos.data[i0 * 3 + 1], az = pos.data[i0 * 3 + 2];
+          const bx = pos.data[i1 * 3], by = pos.data[i1 * 3 + 1], bz = pos.data[i1 * 3 + 2];
+          const cx = pos.data[i2 * 3], cy = pos.data[i2 * 3 + 1], cz = pos.data[i2 * 3 + 2];
+          const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+          let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          const nl = Math.hypot(nx, ny, nz) || 1;
+          nx /= nl; ny /= nl; nz /= nl;
+          for (const vi of [i0, i1, i2]) {
+            const x = pos.data[vi * 3], y = pos.data[vi * 3 + 1], z = pos.data[vi * 3 + 2];
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
+            if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+            posList.push(x, y, z);
+            nrmList.push(nx, ny, nz);
+            if (col) {
+              const s = col.ct === 5121 ? 1 / 255 : col.ct === 5123 ? 1 / 65535 : 1;
+              colList.push(col.data[vi * col.comps] * s * bcf[0], col.data[vi * col.comps + 1] * s * bcf[1], col.data[vi * col.comps + 2] * s * bcf[2]);
+            } else {
+              colList.push(bcf[0], bcf[1], bcf[2]);
+            }
+          }
+        }
+      }
+    }
+    if (!posList.length) return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = size; canvas.height = size;
+    const gl = canvas.getContext("webgl", { alpha: true, antialias: true, preserveDrawingBuffer: true });
+    if (!gl) return null;
+    const vs = gl.createShader(gl.VERTEX_SHADER);
+    gl.shaderSource(vs, `
+      attribute vec3 aPos, aNrm, aCol;
+      uniform vec3 uCen; uniform float uScale;
+      varying vec3 vNrm, vCol;
+      void main() {
+        vec3 p = (aPos - uCen) * uScale;
+        float cy = 0.9135, sy = 0.4067, cp = 0.9848, sp = 0.1736;
+        vec3 r1 = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy);
+        vec3 r2 = vec3(r1.x, r1.y * cp - r1.z * sp, r1.y * sp + r1.z * cp);
+        vec3 n1 = vec3(aNrm.x * cy + aNrm.z * sy, aNrm.y, -aNrm.x * sy + aNrm.z * cy);
+        vNrm = vec3(n1.x, n1.y * cp - n1.z * sp, n1.y * sp + n1.z * cp);
+        vCol = aCol;
+        float z = 3.2 - r2.z;
+        gl_Position = vec4(r2.x * 2.2 / z, r2.y * 2.2 / z, -r2.z * 0.25, 1.0);
+      }
+    `);
+    gl.compileShader(vs);
+    const fs = gl.createShader(gl.FRAGMENT_SHADER);
+    gl.shaderSource(fs, `
+      precision mediump float;
+      varying vec3 vNrm, vCol;
+      void main() {
+        vec3 n = normalize(vNrm);
+        float d1 = abs(dot(n, normalize(vec3(0.45, 0.55, 0.70))));
+        float d2 = abs(dot(n, normalize(vec3(-0.6, 0.3, -0.5))));
+        vec3 c = vCol * (0.30 + d1 * 0.72 + d2 * 0.18);
+        gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+      }
+    `);
+    gl.compileShader(fs);
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog); gl.useProgram(prog);
+    const bindBuf = (name, arr) => {
+      const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, name); gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0);
+    };
+    bindBuf("aPos", posList); bindBuf("aNrm", nrmList); bindBuf("aCol", colList);
+    const ext = Math.max(maxX - minX, maxY - minY, maxZ - minZ) || 1;
+    gl.uniform3f(gl.getUniformLocation(prog, "uCen"), (minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5);
+    gl.uniform1f(gl.getUniformLocation(prog, "uScale"), 1.65 / ext);
+    gl.viewport(0, 0, size, size);
+    gl.enable(gl.DEPTH_TEST);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLES, 0, posList.length / 3);
+    return canvas.toDataURL("image/png");
+  } catch (_) {
+    return null;
+  }
+}
+
+async function hydrateDynamicGlb(fname) {
+  if (!window.viperMod || !window.viperMod.readFile) return;
+  if (GLB_THUMBS[fname] || dynamicThumbs[fname]) return;
+  dynamicThumbs[fname] = "loading";
+  try {
+    const bytes = await window.viperMod.readFile("models/" + fname);
+    const url = renderGlbBytesToDataUrl(bytes, 112);
+    if (url) {
+      dynamicThumbs[fname] = url;
+      renderRules();
+      if (pickerCtx && pickerTab === "glb") renderGlbPicker();
+    } else {
+      delete dynamicThumbs[fname];
+    }
+  } catch (_) {
+    delete dynamicThumbs[fname];
+  }
+}
+
+// Files in <game>\mods\models\ (lowercase), once the launcher has listed them.
+let diskFiles = null;
+
+// What "Brainrot Army" loads: the models pack (viper-brainrot-models.zip) installs these.
+const ARMY_PACK_FILES = [
+  "ballerina_cappuccina_native.glb", "ballerina_cappuccina_native.tex",
+  "tung_tung_sahur_native.glb", "tung_tung_sahur_native.tex",
+  "cappuccino_assassino_native.glb", "cappuccino_assassino_native.tex",
+  "bombardiro_lazer_native.glb", "bombardiro_lazer_native.tex",
+];
+
+function updateArmyPack() {
+  const el = $("armyPack");
+  if (!el) return;
+  if (!diskFiles) {
+    el.textContent = "";
+    el.className = "opt-hint pack-status";
+    return;
+  }
+  const missing = ARMY_PACK_FILES.filter((f) => !diskFiles.has(f));
+  if (!missing.length) {
+    el.textContent = "Models pack installed.";
+    el.className = "opt-hint pack-status ok";
+  } else {
+    el.textContent = missing.length === ARMY_PACK_FILES.length
+      ? "Models pack not installed yet: with the box ticked but no pack, nothing changes in game."
+      : "Models pack incomplete, missing: " + missing.join(", ");
+    el.className = "opt-hint pack-status missing";
+  }
+}
+
+async function discoverDiskGlbs() {
+  if (!window.viperMod || !window.viperMod.listFiles) return;
+  try {
+    const files = await window.viperMod.listFiles("models");
+    if (Array.isArray(files)) {
+      diskFiles = new Set(files.map((f) => String(f).toLowerCase()));
+      updateArmyPack();
+      dynamicGlbFiles.length = 0;
+      files.filter((f) => /\.glb$/i.test(f)).forEach((f) => dynamicGlbFiles.push(f));
+      for (const f of dynamicGlbFiles) {
+        if (!GLB_THUMBS[f]) hydrateDynamicGlb(f);
+      }
+    }
+  } catch (_) {}
+}
+
+const GLB_CATALOG = [
+  { id: "ballerina_cappuccina.glb", label: "Ballerina Cappuccina" },
+  { id: "tung_tung_sahur.glb", label: "Tung Tung Sahur" },
+  { id: "cappuccino_assassino.glb", label: "Cappuccino Assassino" },
+  { id: "bombardiro_crocodilo.glb", label: "Bombardiro Crocodilo" },
+  { id: "tralalero_tralala.glb", label: "Tralalero Tralala" }
+];
+
+const TARGET_CATALOG = [
+  { id: "*-jason", label: "Everyone - Jason", sub: "All peds except Jason", kind: "crowd" },
+  { id: "*", label: "All Peds", sub: "Every NPC + player", kind: "crowd" },
+  { id: "vehicles", label: "All Vehicles", sub: "Cars, bikes, aircraft", kind: "vehicle" },
+  { id: "jason", label: "Jason", sub: "Protagonist (male)", kind: "jason" },
+  { id: "lucia", label: "Lucia", sub: "Protagonist (female)", kind: "lucia" },
+  { id: "mandy", label: "Mandy", sub: "Pipeworks NPC", kind: "mandy" },
+  { id: "vickie", label: "Vickie", sub: "Story character", kind: "lucia" }
+];
+
+const INGAME_CATALOG = [
+  { id: "mandy", label: "Mandy", sub: "In-game ped", kind: "mandy" },
+  { id: "jason", label: "Jason", sub: "In-game ped", kind: "jason" },
+  { id: "lucia", label: "Lucia", sub: "In-game ped", kind: "lucia" },
+  { id: "vickie", label: "Vickie", sub: "In-game ped", kind: "lucia" }
+];
+
+const $ = (id) => document.getElementById(id);
+
+function svgAvatar(kind) {
+  const palettes = {
+    jason:   ["#38bdf8", "#1d4ed8", "M32 16a9 9 0 1 1 0 18 9 9 0 0 1 0-18zm-14 38c1-11 7-16 14-16s13 5 14 16H18z"],
+    lucia:   ["#f472b6", "#be185d", "M32 15a9 9 0 1 1 0 18 9 9 0 0 1 0-18zm-13 39c1-11 6-16 13-16s12 5 13 16H19z"],
+    mandy:   ["#ff3e8a", "#ff9a44", "M32 14a9 9 0 1 1 0 18 9 9 0 0 1 0-18zm-14 40c2-11 7-16 14-16s12 5 14 16H18z"],
+    crowd:   ["#22d3ee", "#6366f1", "M22 20a6 6 0 1 1 0 12 6 6 0 0 1 0-12zm20 0a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM32 14a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM12 52c1-8 5-12 10-12s8 4 9 12H12zm21 0c1-8 5-12 10-12s8 4 9 12H33zm-11 2c1-10 5-15 10-15s9 5 10 15H22z"],
+    vehicle: ["#fbbf24", "#ea580c", "M12 38l5-12c1-2 3-4 6-4h18c3 0 5 2 6 4l5 12v10h-5a5 5 0 0 1-10 0H27a5 5 0 0 1-10 0h-5V38zm8-4h24l-3-7H23l-3 7z"],
+    glb:     ["#a855f7", "#ec4899", "M32 10l20 11v22L32 54 12 43V21L32 10zm0 5L17 23l15 8 15-8-15-8zm-13 12v13l11 6V33l-11-6zm26 0l-11 6v13l11-6V27z"],
+    custom:  ["#94a3b8", "#475569", "M32 14a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-16 38c2-10 8-14 16-14s14 4 16 14H16z"]
+  };
+  const [c1, c2, d] = palettes[kind] || palettes.custom;
+  const uid = "g" + kind + Math.random().toString(36).slice(2, 6);
+  return `<svg viewBox="0 0 64 64" width="60" height="60" aria-hidden="true">
+    <defs><linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/>
+    </linearGradient></defs>
+    <path d="${d}" fill="url(#${uid})"/>
+  </svg>`;
+}
+
+function modelInfo(token, isGlb) {
+  const t = String(token || "").trim();
+  if (isGlb) {
+    const clean = t.replace(/^glb:/i, "");
+    const all = getAllGlbCatalog();
+    const found = all.find((g) => g.id.toLowerCase() === clean.toLowerCase());
+    const key = found ? found.id : clean;
+    const dyn = dynamicThumbs[key] && dynamicThumbs[key] !== "loading" ? dynamicThumbs[key] : null;
+    if (!GLB_THUMBS[key] && !dynamicThumbs[key]) hydrateDynamicGlb(key);
+    return {
+      label: found ? found.label : prettyGlbName(clean),
+      meta: clean,
+      thumb: GLB_THUMBS[key] || dyn || null,
+      kind: "glb"
+    };
+  }
+  const low = t.toLowerCase();
+  const found = TARGET_CATALOG.find((x) => x.id === low) || INGAME_CATALOG.find((x) => x.id === low);
+  if (found) return { label: found.label, meta: found.id, thumb: null, kind: found.kind };
+  if (low.startsWith("*-")) return { label: "Everyone - " + t.slice(2), meta: t, thumb: null, kind: "crowd" };
+  return { label: t.length > 12 ? t.slice(0, 10) + "..." : t, meta: t, thumb: null, kind: "custom" };
+}
+
+// App State: list of { target: string, mode: "in_game" | "glb", items: string[], outfit: string }
+let rules = [
+  { target: "*-jason", mode: "in_game", items: ["mandy"], outfit: "default" }
+];
+
+let pickerCtx = null; // { kind: "target" | "replace" | "add_variant", ruleIdx, itemIdx }
+let pickerTab = "glb";
+
+function parseRuleString(spec) {
+  const atIdx = spec.indexOf("@");
+  const modelsPart = atIdx >= 0 ? spec.slice(0, atIdx).trim() : spec.trim();
+  const outfit = atIdx >= 0 ? spec.slice(atIdx + 1).trim() : "";
+  const arrowIdx = modelsPart.indexOf("->");
+  if (arrowIdx < 0) return null;
+  const target = modelsPart.slice(0, arrowIdx).trim();
+  const toRaw = modelsPart.slice(arrowIdx + 2).trim();
+  const isGlb = /^glb:/i.test(toRaw) || /\.glb$/i.test(toRaw);
+  if (isGlb) {
+    const items = toRaw.replace(/^glb:/i, "").split("|").map((s) => s.trim()).filter(Boolean);
+    return { target, mode: "glb", items: items.length ? items : ["ballerina_cappuccina.glb"], outfit: "" };
+  }
+  return { target, mode: "in_game", items: [toRaw || "mandy"], outfit };
+}
+
+function serializeRule(r) {
+  if (r.mode === "glb") {
+    return `${r.target}->glb:${r.items.join("|")}`;
+  }
+  return r.outfit ? `${r.target}->${r.items[0]}@${r.outfit}` : `${r.target}->${r.items[0]}`;
+}
+
+function renderRules() {
+  const host = $("rulesHost");
+  host.innerHTML = "";
+
+  rules.forEach((rule, rIdx) => {
+    const card = document.createElement("div");
+    card.className = "rule-card";
+
+    // Left: Replaced Target tile
+    const tSlot = document.createElement("div");
+    tSlot.className = "targets-slot";
+    const tInfo = modelInfo(rule.target, false);
+    tSlot.appendChild(buildTile({
+      badge: "Replace",
+      badgeClass: "target",
+      info: tInfo,
+      isTarget: true,
+      onReplace: () => openPicker({ kind: "target", ruleIdx: rIdx }),
+      onRemove: null
+    }));
+    card.appendChild(tSlot);
+
+    // Center: Arrow
+    const arrow = document.createElement("div");
+    arrow.className = "arrow";
+    arrow.innerHTML = "&#8594;";
+    card.appendChild(arrow);
+
+    // Right: Replacing Model tile(s)
+    const rSlot = document.createElement("div");
+    rSlot.className = "replacements-slot";
+    rule.items.forEach((item, iIdx) => {
+      const info = modelInfo(item, rule.mode === "glb");
+      const meta = rule.mode === "glb"
+        ? info.meta
+        : (rule.outfit ? `outfit: ${rule.outfit}` : "in-game model");
+      rSlot.appendChild(buildTile({
+        badge: rule.mode === "glb" ? "3D GLB" : "In-Game",
+        badgeClass: rule.mode === "glb" ? "glb" : "",
+        info: { ...info, meta },
+        isTarget: false,
+        onReplace: () => openPicker({ kind: "replace", ruleIdx: rIdx, itemIdx: iIdx }),
+        onRemove: () => {
+          if (rule.items.length > 1) {
+            rule.items.splice(iIdx, 1);
+          } else if (rules.length > 1) {
+            rules.splice(rIdx, 1);
+          } else {
+            rule.items = ["mandy"];
+            rule.mode = "in_game";
+            rule.outfit = "default";
+          }
+          renderRules();
+          saveSettings(true);
+        }
+      }));
+    });
+    card.appendChild(rSlot);
+
+    // Right side: + button (add variant to pool) & X button (delete rule)
+    const rightCol = document.createElement("div");
+    rightCol.className = "row-right";
+
+    const plus = document.createElement("button");
+    plus.type = "button";
+    plus.className = "btn-plus";
+    plus.title = rule.mode === "glb" ? "Add another .glb variant to pool" : "Add replacement variant";
+    plus.textContent = "+";
+    plus.addEventListener("click", () => openPicker({ kind: "add_variant", ruleIdx: rIdx }));
+    rightCol.appendChild(plus);
+
+    if (rules.length > 1) {
+      const delRow = document.createElement("button");
+      delRow.type = "button";
+      delRow.className = "btn-row-del";
+      delRow.title = "Remove this rule";
+      delRow.innerHTML = "&#10005;";
+      delRow.addEventListener("click", () => {
+        rules.splice(rIdx, 1);
+        renderRules();
+        saveSettings(true);
+      });
+      rightCol.appendChild(delRow);
+    }
+
+    card.appendChild(rightCol);
+    host.appendChild(card);
+  });
+}
+
+function buildTile({ badge, badgeClass, info, isTarget, onReplace, onRemove }) {
+  const tile = document.createElement("div");
+  tile.className = "model-tile" + (isTarget ? " target-tile" : "");
+  tile.addEventListener("click", (e) => {
+    if (e.target.closest(".tile-btn")) return;
+    onReplace();
+  });
+
+  const b = document.createElement("span");
+  b.className = "tile-badge " + badgeClass;
+  b.textContent = badge;
+  tile.appendChild(b);
+
+  const acts = document.createElement("div");
+  acts.className = "tile-actions";
+
+  const rep = document.createElement("button");
+  rep.type = "button";
+  rep.className = "tile-btn";
+  rep.title = "Replace model";
+  rep.innerHTML = "&#8644;";
+  rep.addEventListener("click", (e) => { e.stopPropagation(); onReplace(); });
+  acts.appendChild(rep);
+
+  if (onRemove) {
+    const rm = document.createElement("button");
+    rm.type = "button";
+    rm.className = "tile-btn del";
+    rm.title = "Remove";
+    rm.innerHTML = "&#10005;";
+    rm.addEventListener("click", (e) => { e.stopPropagation(); onRemove(); });
+    acts.appendChild(rm);
+  }
+  tile.appendChild(acts);
+
+  const vis = document.createElement("div");
+  vis.className = "tile-visual";
+  if (info.thumb) {
+    const img = document.createElement("img");
+    img.src = info.thumb;
+    img.alt = info.label;
+    vis.appendChild(img);
+  } else {
+    vis.innerHTML = svgAvatar(info.kind);
+  }
+  tile.appendChild(vis);
+
+  const nm = document.createElement("div");
+  nm.className = "tile-name";
+  nm.textContent = info.label;
+  nm.title = info.label;
+  tile.appendChild(nm);
+
+  const mt = document.createElement("div");
+  mt.className = "tile-meta";
+  mt.textContent = info.meta;
+  mt.title = info.meta;
+  tile.appendChild(mt);
+
+  return tile;
+}
+
+function openPicker(ctx) {
+  pickerCtx = ctx;
+  const isTarget = ctx.kind === "target";
+  const isAddVar = ctx.kind === "add_variant";
+  const rule = rules[ctx.ruleIdx];
+
+  $("pickerTitle").textContent = isTarget
+    ? "Choose Replaced Target"
+    : isAddVar
+      ? "Add Replacement Variant (.glb)"
+      : "Choose Replacing Model";
+
+  $("pickerTabs").classList.toggle("hidden", isTarget || isAddVar);
+  $("pickerCustomInput").value = "";
+
+  if (isTarget) {
+    $("pickerClothingBar").classList.add("hidden");
+    $("pickerCustomLabel").textContent = "Custom target (e.g. *-jason, vehicles, or 0x...)";
+    renderTargetPicker();
+  } else {
+    pickerTab = isAddVar ? "glb" : (rule.mode === "glb" ? "glb" : "in_game");
+    $("pickerOutfit").value = rule.outfit || "default";
+    updatePickerTabs();
+  }
+  $("pickerBackdrop").classList.remove("hidden");
+}
+
+function closePicker() {
+  $("pickerBackdrop").classList.add("hidden");
+  pickerCtx = null;
+}
+
+function updatePickerTabs() {
+  $("pTabGlb").classList.toggle("active", pickerTab === "glb");
+  $("pTabInGame").classList.toggle("active", pickerTab === "in_game");
+  $("pickerClothingBar").classList.toggle("hidden", pickerTab !== "in_game");
+  $("pickerImportBtn").classList.toggle("hidden", pickerTab !== "glb" || !(window.viperMod && window.viperMod.importFile));
+  $("pickerCustomLabel").textContent = pickerTab === "glb"
+    ? "Custom .glb filename (from <game>/mods/models/)"
+    : "Custom 64-bit in-game model hash (0x...)";
+  if (pickerTab === "glb") renderGlbPicker();
+  else renderInGamePicker();
+}
+
+function renderTargetPicker() {
+  $("pickerImportBtn").classList.add("hidden");
+  const grid = $("pickerGrid");
+  grid.innerHTML = "";
+  TARGET_CATALOG.forEach((t) => {
+    const el = document.createElement("div");
+    el.className = "picker-tile";
+    el.innerHTML = `<div class="tile-visual">${svgAvatar(t.kind)}</div><div class="tile-name">${t.label}</div><div class="tile-meta">${t.id}</div>`;
+    el.addEventListener("click", () => applyPick(t.id, false));
+    grid.appendChild(el);
+  });
+}
+
+function renderGlbPicker() {
+  const grid = $("pickerGrid");
+  grid.innerHTML = "";
+  getAllGlbCatalog().forEach((g) => {
+    const el = document.createElement("div");
+    el.className = "picker-tile";
+    const thumb = GLB_THUMBS[g.id] || (dynamicThumbs[g.id] && dynamicThumbs[g.id] !== "loading" ? dynamicThumbs[g.id] : null);
+    const vis = thumb ? `<img src="${thumb}" alt="${g.label}" />` : svgAvatar("glb");
+    const meta = diskFiles && !diskFiles.has(g.id.toLowerCase()) ? "needs the Brainrot models pack" : g.id;
+    el.innerHTML = `<div class="tile-visual">${vis}</div><div class="tile-name">${g.label}</div><div class="tile-meta">${meta}</div>`;
+    el.addEventListener("click", () => applyPick(g.id, true));
+    grid.appendChild(el);
+  });
+}
+
+function renderInGamePicker() {
+  const grid = $("pickerGrid");
+  grid.innerHTML = "";
+  INGAME_CATALOG.forEach((m) => {
+    const el = document.createElement("div");
+    el.className = "picker-tile";
+    el.innerHTML = `<div class="tile-visual">${svgAvatar(m.kind)}</div><div class="tile-name">${m.label}</div><div class="tile-meta">${m.id}</div>`;
+    el.addEventListener("click", () => applyPick(m.id, false));
+    grid.appendChild(el);
+  });
+}
+
+function applyPick(val, isGlb) {
+  if (!pickerCtx) return;
+  const rule = rules[pickerCtx.ruleIdx];
+  if (pickerCtx.kind === "target") {
+    rule.target = val;
+  } else if (pickerCtx.kind === "add_variant") {
+    const clean = val.replace(/^glb:/i, "");
+    if (rule.mode !== "glb") {
+      rule.mode = "glb";
+      rule.items = [clean];
+      rule.outfit = "";
+    } else if (!rule.items.includes(clean)) {
+      rule.items.push(clean);
+    }
+  } else if (pickerCtx.kind === "replace") {
+    if (isGlb) {
+      const clean = val.replace(/^glb:/i, "");
+      if (rule.mode !== "glb") {
+        rule.mode = "glb";
+        rule.items = [clean];
+        rule.outfit = "";
+      } else {
+        rule.items[pickerCtx.itemIdx] = clean;
+      }
+    } else {
+      rule.mode = "in_game";
+      rule.items = [val];
+      rule.outfit = $("pickerOutfit").value;
+    }
+  }
+  closePicker();
+  renderRules();
+  saveSettings(true);
+}
+
+// Facial Expressions State & Presets
+const FACIAL_SLIDERS = [
+  { key: "facial_jaw",       label: "Jaw Open",            min: 0,    max: 100, def: 0,   signed: false },
+  { key: "facial_smile",     label: "Smile / Frown",       min: -100, max: 100, def: 0,   signed: true  },
+  { key: "facial_brow",      label: "Brow Raise / Furrow", min: -100, max: 100, def: 0,   signed: true  },
+  { key: "facial_blink_l",   label: "Blink Left",          min: 0,    max: 100, def: 0,   signed: false },
+  { key: "facial_blink_r",   label: "Blink Right",         min: 0,    max: 100, def: 0,   signed: false },
+  { key: "facial_eye_yaw",   label: "Eye Look H",          min: -100, max: 100, def: 0,   signed: true  },
+  { key: "facial_eye_pitch", label: "Eye Look V",          min: -100, max: 100, def: 0,   signed: true  },
+  { key: "facial_cheek",     label: "Cheek Puff",          min: 0,    max: 100, def: 0,   signed: false },
+  { key: "facial_pucker",    label: "Lip Pucker",          min: 0,    max: 100, def: 0,   signed: false },
+  { key: "facial_intensity", label: "Intensity",           min: 0,    max: 200, def: 100, signed: false }
+];
+
+const FACIAL_PRESETS = [
+  { id: "neutral",   label: "Neutral",   v: { facial_jaw: 0,    facial_smile: 0,     facial_brow: 0,     facial_blink_l: 0,    facial_blink_r: 0,    facial_eye_yaw: 0,    facial_eye_pitch: 0,     facial_cheek: 0,    facial_pucker: 0,    facial_intensity: 1.00 } },
+  { id: "happy",     label: "Happy",     v: { facial_jaw: 0.15, facial_smile: 0.85,  facial_brow: 0.25,  facial_blink_l: 0.10, facial_blink_r: 0.10, facial_eye_yaw: 0,    facial_eye_pitch: 0.05,  facial_cheek: 0.35, facial_pucker: 0,    facial_intensity: 1.00 } },
+  { id: "angry",     label: "Angry",     v: { facial_jaw: 0.20, facial_smile: -0.75, facial_brow: -0.90, facial_blink_l: 0.15, facial_blink_r: 0.15, facial_eye_yaw: 0,    facial_eye_pitch: -0.10, facial_cheek: 0.10, facial_pucker: 0.15, facial_intensity: 1.00 } },
+  { id: "surprised", label: "Surprised", v: { facial_jaw: 0.75, facial_smile: 0.10,  facial_brow: 0.95,  facial_blink_l: 0,    facial_blink_r: 0,    facial_eye_yaw: 0,    facial_eye_pitch: 0.10,  facial_cheek: 0,    facial_pucker: 0.25, facial_intensity: 1.00 } },
+  { id: "sad",       label: "Sad",       v: { facial_jaw: 0.05, facial_smile: -0.70, facial_brow: 0.55,  facial_blink_l: 0.25, facial_blink_r: 0.25, facial_eye_yaw: 0,    facial_eye_pitch: -0.30, facial_cheek: 0,    facial_pucker: 0.10, facial_intensity: 1.00 } },
+  { id: "wink_l",    label: "Wink L",    v: { facial_jaw: 0.05, facial_smile: 0.65,  facial_brow: 0.15,  facial_blink_l: 1.00, facial_blink_r: 0,    facial_eye_yaw: 0.10, facial_eye_pitch: 0,     facial_cheek: 0.20, facial_pucker: 0.15, facial_intensity: 1.00 } },
+  { id: "wink_r",    label: "Wink R",    v: { facial_jaw: 0.05, facial_smile: 0.65,  facial_brow: 0.15,  facial_blink_l: 0,    facial_blink_r: 1.00, facial_eye_yaw: -0.10,facial_eye_pitch: 0,     facial_cheek: 0.20, facial_pucker: 0.15, facial_intensity: 1.00 } },
+  { id: "smirk",     label: "Smirk",     v: { facial_jaw: 0,    facial_smile: 0.55,  facial_brow: -0.20, facial_blink_l: 0.15, facial_blink_r: 0.05, facial_eye_yaw: 0.25, facial_eye_pitch: 0,     facial_cheek: 0.15, facial_pucker: 0.20, facial_intensity: 1.00 } },
+  { id: "talking",   label: "Talking",   v: { facial_jaw: 0.55, facial_smile: 0.15,  facial_brow: 0.20,  facial_blink_l: 0.05, facial_blink_r: 0.05, facial_eye_yaw: 0,    facial_eye_pitch: 0,     facial_cheek: 0.10, facial_pucker: 0.35, facial_intensity: 1.00 } }
+];
+
+const facialState = {
+  target: "player",
+  preset: "neutral",
+  additive: true,
+  values: {
+    facial_jaw: 0,
+    facial_smile: 0,
+    facial_brow: 0,
+    facial_blink_l: 0,
+    facial_blink_r: 0,
+    facial_eye_yaw: 0,
+    facial_eye_pitch: 0,
+    facial_cheek: 0,
+    facial_pucker: 0,
+    facial_intensity: 1.0
+  }
+};
+
+function formatSliderPct(def, rawPct) {
+  const n = Math.round(rawPct);
+  return def.signed && n > 0 ? `+${n}%` : `${n}%`;
+}
+
+function initFacialUI() {
+  const presetsHost = $("facialPresets");
+  presetsHost.innerHTML = "";
+  FACIAL_PRESETS.forEach((p) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "preset-chip";
+    btn.dataset.preset = p.id;
+    btn.textContent = p.label;
+    btn.addEventListener("click", () => {
+      applyFacialPreset(p.id);
+      saveSettings(true);
+    });
+    presetsHost.appendChild(btn);
+  });
+
+  const slidersHost = $("facialSliders");
+  slidersHost.innerHTML = "";
+  FACIAL_SLIDERS.forEach((s) => {
+    const row = document.createElement("div");
+    row.className = "slider-row";
+    row.innerHTML = `
+      <div class="slider-meta">
+        <label for="${s.key}">${s.label}</label>
+        <span class="slider-val" id="${s.key}_val">${formatSliderPct(s, s.def)}</span>
+      </div>
+      <input id="${s.key}" type="range" min="${s.min}" max="${s.max}" step="1" value="${s.def}" />
+    `;
+    const input = row.querySelector("input");
+    input.addEventListener("input", () => {
+      const pct = Number(input.value);
+      facialState.values[s.key] = Number((pct / 100).toFixed(2));
+      $(`${s.key}_val`).textContent = formatSliderPct(s, pct);
+      facialState.preset = "custom";
+      syncFacialUI();
+    });
+    input.addEventListener("change", () => saveSettings(true));
+    slidersHost.appendChild(row);
+  });
+
+  $("facialTargetGroup").querySelectorAll(".seg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      facialState.target = btn.dataset.target;
+      syncFacialUI();
+      saveSettings(true);
+    });
+  });
+
+  $("facial_additive").addEventListener("change", () => {
+    facialState.additive = $("facial_additive").checked;
+    saveSettings(true);
+  });
+
+  $("facialHead").addEventListener("click", (e) => {
+    if (e.target.closest("#facialResetBtn")) return;
+    $("facialCard").classList.toggle("collapsed");
+  });
+
+  $("facialResetBtn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    applyFacialPreset("neutral");
+    facialState.additive = true;
+    syncFacialUI();
+    saveSettings(true);
+  });
+
+  syncFacialUI();
+}
+
+function applyFacialPreset(presetId) {
+  const p = FACIAL_PRESETS.find((x) => x.id === presetId) || FACIAL_PRESETS[0];
+  facialState.preset = p.id;
+  for (const s of FACIAL_SLIDERS) {
+    facialState.values[s.key] = Number((p.v[s.key] !== undefined ? p.v[s.key] : s.def / 100).toFixed(2));
+  }
+  syncFacialUI();
+}
+
+function syncFacialUI() {
+  $("facialTargetGroup").querySelectorAll(".seg-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.target === facialState.target);
+  });
+  $("facialControls").classList.toggle("is-off", facialState.target === "off");
+  $("facialPresets").querySelectorAll(".preset-chip").forEach((chip) => {
+    chip.classList.toggle("active", chip.dataset.preset === facialState.preset);
+  });
+  for (const s of FACIAL_SLIDERS) {
+    const pct = Math.round((facialState.values[s.key] || 0) * 100);
+    const el = $(s.key);
+    if (el) el.value = String(pct);
+    const valEl = $(`${s.key}_val`);
+    if (valEl) valEl.textContent = formatSliderPct(s, pct);
+  }
+  $("facial_additive").checked = Boolean(facialState.additive);
+
+  const badge = $("facialStatusBadge");
+  const intensityPct = Math.round((facialState.values.facial_intensity !== undefined ? facialState.values.facial_intensity : 1) * 100);
+  if (facialState.target === "off") {
+    badge.textContent = "Off";
+    badge.className = "facial-badge muted";
+  } else if (facialState.preset === "neutral") {
+    badge.textContent = "Neutral";
+    badge.className = "facial-badge muted";
+  } else {
+    const found = FACIAL_PRESETS.find((p) => p.id === facialState.preset);
+    const label = found ? found.label : "Custom";
+    badge.textContent = `${label} \u00b7 ${intensityPct}%`;
+    badge.className = "facial-badge active";
+  }
+}
+
+// `[mod]` keys this page writes; any other key in the file (hand-edited settings) is kept as is.
+const ARMY = {
+  npc_glbs: "ballerina_cappuccina_native.glb,tung_tung_sahur_native.glb,cappuccino_assassino_native.glb",
+  player_glb: "ballerina_cappuccina_native.glb",
+  vehicle_glb: "bombardiro_lazer_native.glb",
+  npc_radius: 150,
+  npc_borrow_mid: true,
+  veh_shader: 7,
+  veh_hide_alt: true,
+};
+const MANAGED_KEYS = new Set([
+  "enabled", "remember", "from", "to", "model_outfit", "rules", "scale", "z_offset", "rig", "shadow",
+  "max_distance", "base_slot", "hide_original", "skip_in_vehicle", "occlusion_cull", "native_mesh",
+  "facial_target", "facial_preset", "facial_additive", "apply_seq", "debug", ...Object.keys(ARMY),
+]);
+let extraMod = {};
+
+function applyState(parsed) {
+  const keys = parsed.keys || {};
+  const mod = parsed.mod || {};
+  extraMod = {};
+  for (const [k, v] of Object.entries(mod)) {
+    if (!MANAGED_KEYS.has(k) && !k.startsWith("facial_")) extraMod[k] = v;
+  }
+  $("army").checked = Boolean(mod.npc_glbs && String(mod.npc_glbs).trim());
+  $("debug").checked = Boolean(mod.debug);
+
+  $("enabled").checked = Boolean(mod.enabled);
+  $("remember").checked = mod.remember !== false && String(mod.remember).toLowerCase() !== "false";
+  $("key_menu").value = keys.menu || "F8";
+  $("key_toggle").value = keys.toggle || "";
+  $("key_restore_all").value = keys.restore_all || "";
+  $("key_status").value = keys.status || "";
+  $("key_copy_nearest").value = keys.copy_nearest || "";
+
+  $("scale").value = mod.scale !== undefined ? String(mod.scale) : "1.0";
+  $("z_offset").value = mod.z_offset !== undefined ? String(mod.z_offset) : "-1.0";
+  $("rig").value = mod.rig !== undefined ? String(mod.rig) : "humanoid";
+  $("shadow").value = mod.shadow !== undefined ? String(mod.shadow) : "0.62";
+  $("max_distance").value = mod.max_distance !== undefined ? String(mod.max_distance) : "75";
+  $("base_slot").value = mod.base_slot !== undefined ? String(mod.base_slot) : "32";
+  $("hide_original").checked = mod.hide_original !== undefined ? Boolean(mod.hide_original) : true;
+  $("skip_in_vehicle").checked = mod.skip_in_vehicle !== undefined ? Boolean(mod.skip_in_vehicle) : true;
+  $("occlusion_cull").checked = mod.occlusion_cull !== undefined ? Boolean(mod.occlusion_cull) : true;
+  $("native_mesh").checked = mod.native_mesh !== undefined ? Boolean(mod.native_mesh) : true;
+
+  const rawTarget = mod.facial_target !== undefined ? String(mod.facial_target).trim().toLowerCase() : "player";
+  facialState.target = ["player", "all", "off"].includes(rawTarget) ? rawTarget : "player";
+  facialState.preset = mod.facial_preset !== undefined ? String(mod.facial_preset).trim().toLowerCase() : "neutral";
+  facialState.additive = mod.facial_additive !== undefined ? Boolean(mod.facial_additive) : true;
+  for (const s of FACIAL_SLIDERS) {
+    const raw = mod[s.key];
+    const num = raw !== undefined && raw !== "" && !Number.isNaN(Number(raw)) ? Number(raw) : (s.def / 100);
+    const clamped = Math.max(s.min / 100, Math.min(s.max / 100, num));
+    facialState.values[s.key] = Number(clamped.toFixed(2));
+  }
+  syncFacialUI();
+
+  if (mod.rules && String(mod.rules).trim()) {
+    const parsedRules = String(mod.rules).split(",").map((s) => parseRuleString(s.trim())).filter(Boolean);
+    if (parsedRules.length) {
+      rules = parsedRules;
+      renderRules();
+      return;
+    }
+  }
+
+  const from = mod.from !== undefined ? String(mod.from).trim() : "*-jason";
+  const rawTo = mod.to !== undefined ? String(mod.to).trim() : "mandy";
+  const isGlb = /^glb:/i.test(rawTo) || /\.glb$/i.test(rawTo);
+  if (isGlb) {
+    const items = rawTo.replace(/^glb:/i, "").split("|").map((s) => s.trim()).filter(Boolean);
+    rules = [{ target: from, mode: "glb", items: items.length ? items : ["ballerina_cappuccina.glb"], outfit: "" }];
+  } else {
+    rules = [{
+      target: from,
+      mode: "in_game",
+      items: [rawTo || "mandy"],
+      outfit: mod.model_outfit !== undefined ? String(mod.model_outfit) : "default"
+    }];
+  }
+  renderRules();
+}
+
+function collectParsed() {
+  const keys = { menu: ($("key_menu").value || "F8").trim() };
+  for (const [k, id] of [["toggle", "key_toggle"], ["restore_all", "key_restore_all"], ["status", "key_status"], ["copy_nearest", "key_copy_nearest"]]) {
+    const v = $(id).value.trim();
+    if (v) keys[k] = v;
+  }
+
+  const mod = { ...extraMod, enabled: $("enabled").checked, remember: $("remember").checked };
+  if ($("debug").checked) mod.debug = true;
+  if ($("army").checked) Object.assign(mod, ARMY);
+  if (rules.length === 1) {
+    const r = rules[0];
+    mod.from = r.target;
+    if (r.mode === "glb") {
+      mod.to = "glb:" + r.items.join("|");
+    } else {
+      mod.to = r.items[0];
+      if (r.outfit) mod.model_outfit = r.outfit;
+    }
+  } else if (rules.length > 1) {
+    mod.rules = rules.map(serializeRule).join(", ");
+  }
+
+  if (rules.some((r) => r.mode === "glb")) {
+    mod.scale = String($("scale").value || "1.0");
+    mod.z_offset = String($("z_offset").value || "-1.0");
+    mod.rig = $("rig").value;
+    mod.shadow = ($("shadow").value || "none").trim();
+    mod.max_distance = String($("max_distance").value || "75");
+    mod.base_slot = Number($("base_slot").value || 32);
+    mod.hide_original = $("hide_original").checked;
+    mod.skip_in_vehicle = $("skip_in_vehicle").checked;
+    mod.occlusion_cull = $("occlusion_cull").checked;
+  }
+
+  mod.native_mesh = $("native_mesh").checked;
+  mod.facial_target = facialState.target;
+  mod.facial_preset = facialState.preset;
+  for (const s of FACIAL_SLIDERS) {
+    mod[s.key] = Number((facialState.values[s.key] || 0).toFixed(2));
+  }
+  mod.facial_additive = Boolean(facialState.additive);
+
+  return { keys, mod };
+}
+
+let statusTimer = null;
+function saveSettings(auto, overrideEnabled, bumpSeq) {
+  if (!window.viperMod) return;
+  const parsed = collectParsed();
+  if (overrideEnabled !== undefined) {
+    parsed.mod.enabled = overrideEnabled;
+    $("enabled").checked = overrideEnabled;
+  }
+  if (bumpSeq) {
+    parsed.mod.apply_seq = Date.now();
+  }
+  window.viperMod.saveParsed(parsed);
+  const st = $("status");
+  st.textContent = bumpSeq
+    ? (overrideEnabled === false ? "Original models from the next launch." : "Applies at the next launch.") + " In game: open the " + (($("key_menu").value || "F8").trim()) + " menu."
+    : (auto ? "Saved!" : "Settings saved!");
+  st.className = "status-text ok";
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => {
+    st.textContent = "Saved to mods/viper_model_replacement.toml";
+    st.className = "status-text";
+  }, 2200);
+}
+
+$("addRuleBtn").addEventListener("click", () => {
+  const nextTarget = rules.some((r) => r.target === "jason") ? "vehicles" : "jason";
+  const nextGlb = nextTarget === "vehicles" ? "bombardiro_crocodilo.glb" : "ballerina_cappuccina.glb";
+  rules.push({ target: nextTarget, mode: "glb", items: [nextGlb], outfit: "" });
+  renderRules();
+  saveSettings(true);
+});
+
+$("btnOpts").addEventListener("click", () => {
+  $("drawerOpts").classList.toggle("hidden");
+  $("btnOpts").classList.toggle("active", !$("drawerOpts").classList.contains("hidden"));
+});
+$("btnKeys").addEventListener("click", () => {
+  $("drawerKeys").classList.toggle("hidden");
+  $("btnKeys").classList.toggle("active", !$("drawerKeys").classList.contains("hidden"));
+});
+
+$("pTabGlb").addEventListener("click", () => { pickerTab = "glb"; updatePickerTabs(); });
+$("pTabInGame").addEventListener("click", () => { pickerTab = "in_game"; updatePickerTabs(); });
+$("pickerClose").addEventListener("click", closePicker);
+$("pickerBackdrop").addEventListener("click", (e) => { if (e.target === $("pickerBackdrop")) closePicker(); });
+$("pickerCustomApply").addEventListener("click", () => {
+  const v = $("pickerCustomInput").value.trim();
+  if (!v) return;
+  applyPick(v, pickerCtx && pickerCtx.kind !== "target" && pickerTab === "glb");
+});
+
+$("pickerImportBtn").addEventListener("click", async () => {
+  if (!window.viperMod || !window.viperMod.importFile) return;
+  try {
+    const fname = await window.viperMod.importFile("models");
+    if (fname) {
+      await discoverDiskGlbs();
+      applyPick(fname, true);
+    }
+  } catch (_) {}
+});
+
+$("enabled").addEventListener("change", () => saveSettings(true));
+$("remember").addEventListener("change", () => saveSettings(true));
+$("native_mesh").addEventListener("change", () => saveSettings(true));
+$("army").addEventListener("change", () => saveSettings(true));
+$("debug").addEventListener("change", () => saveSettings(true));
+$("applyBtn").addEventListener("click", () => saveSettings(false, true, true));
+$("disableBtn").addEventListener("click", () => saveSettings(false, false, true));
+
+initFacialUI();
+renderRules();
+if (window.viperMod) {
+  window.viperMod.getParsed().then(applyState);
+  window.viperMod.onConfig(() => window.viperMod.getParsed().then(applyState));
+  discoverDiskGlbs();
+}
+</script>
+</body>
+</html>

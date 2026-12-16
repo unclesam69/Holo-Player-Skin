@@ -1,0 +1,44 @@
+# VIper's own in-game strings (Turkish). Keys and {placeholders} stay as they are in
+# every language; see docs/writing-a-mod.md, "Translations".
+
+# The menu's search field ("Search: abc_") and the row shown when a search finds nothing.
+menu.search = "Ara:"
+menu.no_matches = "Eşleşme yok"
+
+# The controller (L3 + R3) picker listing every mod menu.
+pad.picker_title = "VIper Modları"
+
+# The text prompt (a menu page asking for a line of text).
+prompt.ok = "Tamam"
+prompt.cancel = "İptal"
+prompt.enter_accepts = "Enter onaylar"
+prompt.escape_cancels = "Escape iptal eder"
+
+# The console menu.
+console.title = "Konsol"
+console.done = "Konsol: tamam"
+console.failed = "Konsol: başarısız"
+console.command = "konsol"
+console.result = "{name}: {result}"
+console.result_failed = "{name} başarısız: {error}"
+
+runtime.menu_unsupported = "VIper: menü bu oyun sürümünde gösterilemiyor"
+
+# Why something failed (Error::localized).
+error.not_in_game = "Henüz oyunda değil (oyuncu yok)"
+error.entity_gone = "Artık mevcut değil"
+error.unknown_model = "Oyunda böyle bir model yok"
+error.wrong_model_kind = "Yanlış model türü"
+error.model_streaming = "Model hâlâ yükleniyor"
+error.model_not_loaded = "Model zamanında yüklenmedi"
+error.unknown_weapon = "Oyunda böyle bir silah yok"
+error.no_inventory = "Envanter yok"
+error.not_found = "Hiçbir şey bulunamadı"
+error.invalid_argument = "Geçersiz değer: {what}"
+error.refused = "Oyun reddetti: {what}"
+error.unsupported = "Bu oyun sürümünde henüz desteklenmiyor: {what}"
+error.io = "Dosya hatası: {what}"
+error.no_such_export = "Böyle bir mod yok (veya çalışmıyor)"
+error.busy = "Diğer mod meşgul, tekrar dene"
+error.not_ready = "Henüz hazır değil"
+error.failed = "Başarısız: {what}"

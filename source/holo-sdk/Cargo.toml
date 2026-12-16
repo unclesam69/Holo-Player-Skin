@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = ["crates/viper-layout", "crates/viper-rt", "crates/viper"]
+# Mods are cross-built for x86_64-pc-windows-msvc with their own settings (see build.sh).
+exclude = ["mods", "private/bundle", "private/mods"]
+
+[workspace.package]
+version = "0.2.27-beta.1"
+edition = "2021"
+license = "GPL-3.0-or-later"
+repository = "https://gitlab.com/viper-mods-group/viper"

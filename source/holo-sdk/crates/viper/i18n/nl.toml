@@ -1,0 +1,44 @@
+# VIper's own in-game strings (Dutch). Keys and {placeholders} stay as they are in
+# every language; see docs/writing-a-mod.md, "Translations".
+
+# The menu's search field ("Search: abc_") and the row shown when a search finds nothing.
+menu.search = "Zoeken:"
+menu.no_matches = "Geen resultaten"
+
+# The controller (L3 + R3) picker listing every mod menu.
+pad.picker_title = "VIper-mods"
+
+# The text prompt (a menu page asking for a line of text).
+prompt.ok = "OK"
+prompt.cancel = "Annuleren"
+prompt.enter_accepts = "Enter bevestigt"
+prompt.escape_cancels = "Escape annuleert"
+
+# The console menu.
+console.title = "Console"
+console.done = "Console: klaar"
+console.failed = "Console: mislukt"
+console.command = "opdracht"
+console.result = "{name}: {result}"
+console.result_failed = "{name} mislukt: {error}"
+
+runtime.menu_unsupported = "VIper: het menu kan niet worden getoond in deze gameversie"
+
+# Why something failed (Error::localized).
+error.not_in_game = "Nog niet in de game (geen speler)"
+error.entity_gone = "Het bestaat niet meer"
+error.unknown_model = "De game heeft dat model niet"
+error.wrong_model_kind = "Verkeerd soort model"
+error.model_streaming = "Het model wordt nog geladen"
+error.model_not_loaded = "Het model is niet op tijd geladen"
+error.unknown_weapon = "De game heeft dat wapen niet"
+error.no_inventory = "Geen inventaris"
+error.not_found = "Niets gevonden"
+error.invalid_argument = "Ongeldige waarde: {what}"
+error.refused = "De game weigerde: {what}"
+error.unsupported = "Nog niet ondersteund in deze gameversie: {what}"
+error.io = "Bestandsfout: {what}"
+error.no_such_export = "Die mod bestaat niet (of draait niet)"
+error.busy = "De andere mod is bezig, probeer het opnieuw"
+error.not_ready = "Nog niet klaar"
+error.failed = "Mislukt: {what}"

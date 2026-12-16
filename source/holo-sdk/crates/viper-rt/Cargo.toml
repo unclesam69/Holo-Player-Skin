@@ -1,0 +1,11 @@
+[package]
+name = "viper-rt"
+description = "The VIper runtime: a no_std layer that runs inside the game. OS access through the game's own imports (heap, locks, threads, clock, files), logging, config, hotkeys, and the raw engine calls the SDK builds on."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+viper-layout = { path = "../viper-layout" }
+libm = "0.2"

@@ -1,0 +1,44 @@
+# VIper's own in-game strings (English, the source). Keys and {placeholders} stay as they are in
+# every language; see docs/writing-a-mod.md, "Translations".
+
+# The menu's search field ("Search: abc_") and the row shown when a search finds nothing.
+menu.search = "Sök:"
+menu.no_matches = "Inga träffar"
+
+# The controller (L3 + R3) picker listing every mod menu.
+pad.picker_title = "VIper-moddar"
+
+# The text prompt (a menu page asking for a line of text).
+prompt.ok = "OK"
+prompt.cancel = "Avbryt"
+prompt.enter_accepts = "Enter bekräftar"
+prompt.escape_cancels = "Escape avbryter"
+
+# The console menu.
+console.title = "Konsol"
+console.done = "Konsol: klar"
+console.failed = "Konsol: misslyckades"
+console.command = "konsol"
+console.result = "{name}: {result}"
+console.result_failed = "{name} misslyckades: {error}"
+
+runtime.menu_unsupported = "VIper: menyn kan inte visas i den här spelversionen"
+
+# Why something failed (Error::localized).
+error.not_in_game = "Inte i spelet än (ingen spelare)"
+error.entity_gone = "Den finns inte längre"
+error.unknown_model = "Spelet har ingen sådan modell"
+error.wrong_model_kind = "Fel typ av modell"
+error.model_streaming = "Modellen laddas fortfarande"
+error.model_not_loaded = "Modellen laddades inte i tid"
+error.unknown_weapon = "Spelet har inget sådant vapen"
+error.no_inventory = "Inget förråd"
+error.not_found = "Inget hittades"
+error.invalid_argument = "Ogiltigt värde: {what}"
+error.refused = "Spelet vägrade: {what}"
+error.unsupported = "Stöds inte i den här spelversionen än: {what}"
+error.io = "Filfel: {what}"
+error.no_such_export = "Ingen sådan mod (eller så körs den inte)"
+error.busy = "Den andra modden är upptagen, försök igen"
+error.not_ready = "Inte redo än"
+error.failed = "Misslyckades: {what}"

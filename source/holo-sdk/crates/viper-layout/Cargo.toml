@@ -1,0 +1,9 @@
+[package]
+name = "viper-layout"
+description = "The contract between viper-patch and the VIper runtime: the supported game build, the game addresses VIper uses (each with signature bytes), struct offsets, and the link-block ABI."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]

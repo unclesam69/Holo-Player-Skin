@@ -1,0 +1,8 @@
+# What the VIper marketplace needs to know about this mod. The version is the one in Cargo.toml.
+id = "model-replacement"
+dll = "viper_model_replacement.dll"
+name = "Model Replacement"
+description = "Replace any character, NPC or vehicle (F8 menu): swap in-game models (Jason, Lucia, Mandy, Vickie or any ped/vehicle) with forced outfits, put a look saved with the Appearance Menu mod on anyone (also one nearby character you pick; the menu shows which preset is in use), a replaced character keeps doing what the original did (a club dancer keeps dancing, and her lines move the new face), copy the nearest NPC, wear an external .glb / .vrm avatar built into your character (VRChat avatars with tails, wings, digitigrade legs and other extra bones follow the game's animation), and save a rule to load next time (Remember rules between sessions on/off, Clear saved rules). Includes everything Character Swap did. Menus and messages in 21 languages (follows the language picked in the VIper launcher)."
+license = "LGPL-2.1-or-later"
+abi = 2
+ui = "viper_model_replacement.ui.html"

@@ -1,0 +1,44 @@
+# VIper's own in-game strings (Greek). Keys and {placeholders} stay as they are in
+# every language; see docs/writing-a-mod.md, "Translations".
+
+# The menu's search field ("Search: abc_") and the row shown when a search finds nothing.
+menu.search = "Αναζήτηση:"
+menu.no_matches = "Κανένα αποτέλεσμα"
+
+# The controller (L3 + R3) picker listing every mod menu.
+pad.picker_title = "Mods VIper"
+
+# The text prompt (a menu page asking for a line of text).
+prompt.ok = "OK"
+prompt.cancel = "Ακύρωση"
+prompt.enter_accepts = "Enter για αποδοχή"
+prompt.escape_cancels = "Escape για ακύρωση"
+
+# The console menu.
+console.title = "Κονσόλα"
+console.done = "Κονσόλα: έγινε"
+console.failed = "Κονσόλα: απέτυχε"
+console.command = "κονσόλα"
+console.result = "{name}: {result}"
+console.result_failed = "{name} απέτυχε: {error}"
+
+runtime.menu_unsupported = "VIper: το μενού δεν εμφανίζεται σε αυτό το build του παιχνιδιού"
+
+# Why something failed (Error::localized).
+error.not_in_game = "Δεν είσαι ακόμα στο παιχνίδι (χωρίς παίκτη)"
+error.entity_gone = "Δεν υπάρχει πια"
+error.unknown_model = "Το παιχνίδι δεν έχει τέτοιο μοντέλο"
+error.wrong_model_kind = "Λάθος είδος μοντέλου"
+error.model_streaming = "Το μοντέλο φορτώνει ακόμα"
+error.model_not_loaded = "Το μοντέλο δεν φόρτωσε εγκαίρως"
+error.unknown_weapon = "Το παιχνίδι δεν έχει τέτοιο όπλο"
+error.no_inventory = "Χωρίς εξοπλισμό"
+error.not_found = "Δεν βρέθηκε τίποτα"
+error.invalid_argument = "Μη έγκυρη τιμή: {what}"
+error.refused = "Το παιχνίδι αρνήθηκε: {what}"
+error.unsupported = "Δεν υποστηρίζεται ακόμα σε αυτό το build: {what}"
+error.io = "Σφάλμα αρχείου: {what}"
+error.no_such_export = "Δεν υπάρχει τέτοιο mod (ή δεν τρέχει)"
+error.busy = "Το άλλο mod είναι απασχολημένο, δοκίμασε ξανά"
+error.not_ready = "Δεν είναι έτοιμο ακόμα"
+error.failed = "Απέτυχε: {what}"

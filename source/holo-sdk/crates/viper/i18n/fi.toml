@@ -1,0 +1,44 @@
+# VIper's own in-game strings (English, the source). Keys and {placeholders} stay as they are in
+# every language; see docs/writing-a-mod.md, "Translations".
+
+# The menu's search field ("Search: abc_") and the row shown when a search finds nothing.
+menu.search = "Haku:"
+menu.no_matches = "Ei osumia"
+
+# The controller (L3 + R3) picker listing every mod menu.
+pad.picker_title = "VIper-modit"
+
+# The text prompt (a menu page asking for a line of text).
+prompt.ok = "OK"
+prompt.cancel = "Peruuta"
+prompt.enter_accepts = "Enter hyväksyy"
+prompt.escape_cancels = "Escape peruuttaa"
+
+# The console menu.
+console.title = "Konsoli"
+console.done = "Konsoli: valmis"
+console.failed = "Konsoli: epäonnistui"
+console.command = "konsoli"
+console.result = "{name}: {result}"
+console.result_failed = "{name} epäonnistui: {error}"
+
+runtime.menu_unsupported = "VIper: valikkoa ei voi näyttää tässä peliversiossa"
+
+# Why something failed (Error::localized).
+error.not_in_game = "Ei vielä pelissä (ei pelaajaa)"
+error.entity_gone = "Sitä ei enää ole"
+error.unknown_model = "Pelissä ei ole tällaista mallia"
+error.wrong_model_kind = "Väärän tyyppinen malli"
+error.model_streaming = "Mallia ladataan vielä"
+error.model_not_loaded = "Malli ei latautunut ajoissa"
+error.unknown_weapon = "Pelissä ei ole tällaista asetta"
+error.no_inventory = "Ei tavaraluetteloa"
+error.not_found = "Mitään ei löytynyt"
+error.invalid_argument = "Virheellinen arvo: {what}"
+error.refused = "Peli kieltäytyi: {what}"
+error.unsupported = "Ei vielä tuettu tässä peliversiossa: {what}"
+error.io = "Tiedostovirhe: {what}"
+error.no_such_export = "Tällaista modia ei ole (tai se ei ole käynnissä)"
+error.busy = "Toinen modi on varattu, yritä uudelleen"
+error.not_ready = "Ei vielä valmis"
+error.failed = "Epäonnistui: {what}"

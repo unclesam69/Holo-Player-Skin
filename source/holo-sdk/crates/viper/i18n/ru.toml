@@ -1,0 +1,44 @@
+# VIper's own in-game strings (Russian). Keys and {placeholders} stay as they are in
+# every language; see docs/writing-a-mod.md, "Translations".
+
+# The menu's search field ("Search: abc_") and the row shown when a search finds nothing.
+menu.search = "Поиск:"
+menu.no_matches = "Ничего не найдено"
+
+# The controller (L3 + R3) picker listing every mod menu.
+pad.picker_title = "Моды VIper"
+
+# The text prompt (a menu page asking for a line of text).
+prompt.ok = "OK"
+prompt.cancel = "Отмена"
+prompt.enter_accepts = "Enter — принять"
+prompt.escape_cancels = "Escape — отмена"
+
+# The console menu.
+console.title = "Консоль"
+console.done = "Консоль: готово"
+console.failed = "Консоль: ошибка"
+console.command = "консоль"
+console.result = "{name}: {result}"
+console.result_failed = "{name}: ошибка: {error}"
+
+runtime.menu_unsupported = "VIper: меню нельзя показать в этой сборке игры"
+
+# Why something failed (Error::localized).
+error.not_in_game = "Вы ещё не в игре (нет игрока)"
+error.entity_gone = "Объект больше не существует"
+error.unknown_model = "В игре нет такой модели"
+error.wrong_model_kind = "Неподходящий тип модели"
+error.model_streaming = "Модель ещё загружается"
+error.model_not_loaded = "Модель не загрузилась вовремя"
+error.unknown_weapon = "В игре нет такого оружия"
+error.no_inventory = "Нет инвентаря"
+error.not_found = "Ничего не найдено"
+error.invalid_argument = "Недопустимое значение: {what}"
+error.refused = "Игра отказала: {what}"
+error.unsupported = "Пока не поддерживается в этой сборке игры: {what}"
+error.io = "Ошибка файла: {what}"
+error.no_such_export = "Нет такого мода (или он не запущен)"
+error.busy = "Другой мод занят, попробуйте ещё раз"
+error.not_ready = "Ещё не готово"
+error.failed = "Ошибка: {what}"

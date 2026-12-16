@@ -1,0 +1,77 @@
+# Configuration for viper-model-replacement: model replacement and character swaps.
+#   - In-game model -> model swaps (any character, NPC or vehicle model), with forced outfits.
+#   - Appearance Menu presets and "Copy nearest NPC" from the F8 menu (saved to load on startup).
+#   - External .glb / .vrm meshes from <game>/mods/models/.
+# Place in mods/viper_model_replacement.toml or merge [mod] / [keys] into viper.toml.
+# Replaces the Character Swap mod: the same keys work, and an old mods/viper_character_swap.toml
+# (and Character Swap's saved swap) is read when this mod has none of its own.
+
+[keys]
+# Open the in-game Model Replacement menu (default: F8).
+menu = "F8"
+# Optional, unbound by default:
+#   toggle = "F9"          # replacement on/off
+#   restore_all = ""       # undo every replacement
+#   copy_nearest = ""      # become the nearest NPC (model + clothes), saved for startup
+#   save_settings = ""     # save the current replacement to load on startup
+#   clear_saved = ""       # forget the saved replacement
+
+[mod]
+# Debug mode (default: false): verbose diagnostic logging, draw-hook counters and the
+# debug tools (debug_camera, debug_axes, npc_debug_red). Leave off for normal play.
+debug = false
+
+# Activate replacement rules automatically on game start (default: false).
+enabled = false
+
+# Remember rules between sessions (default: true): load the rule saved in game with F8 ->
+# Save settings at startup (it then replaces the rules below). false: every start uses only the
+# rules in this file. Also switchable in the F8 menu.
+remember = true
+
+# Body shape (muscle and weight), also in the F8 menu under "Body shape":
+#   body_target = "off"     # "off", "player", "picked" (the character picked in the menu) or "all"
+#   body_muscle = 0         # a step from 0 (unchanged) to 11
+#   body_weight = 0         # a step from 0 (unchanged) to 21
+
+# Target ("from"):
+#   "jason", "lucia", "mandy", "vickie", "*", "*-jason", "vehicles", or any 0x... 64-bit model hash.
+# Optional comma-separated exclusions when from = "*" or "vehicles":
+#   exclude = "jason"
+from = "*-jason"
+
+# Replacement ("to"):
+#   - In-game model (character swap): "mandy", "jason", "lucia", "vickie", or any 0x... 64-bit
+#     model hash.
+#   - External .glb mesh (from <game>/mods/models/):
+#     (the brainrot models below come in viper-brainrot-models.zip from
+#      github.com/viper-mods/mod-model-replacement/releases)
+#       "glb:tung_tung_sahur.glb"
+#     or a pool of .glb variants separated by "|":
+#       "glb:tung_tung_sahur.glb|ballerina_cappuccina.glb|cappuccino_assassino.glb"
+to = "mandy"
+
+# Optional forced clothing when replacing with an in-game ped model:
+#   "default" (target's default per-model outfit), "preset:jason", "preset:female",
+#   a 32-bit per-model outfit asset hash ("0xEFE7506B"), or empty.
+model_outfit = "default"
+# Or force a script outfit hash / an explicit clothing item list instead:
+#   outfit = "0xD83CAFFB"
+#   variant = "0x44E21C90"
+#   items = "0x12345678:0x44E21C90, 0x87654321:0x44E21C90"
+
+# External .glb mesh options (used when `to` is a .glb file):
+# scale = "1.0"
+# z_offset = "-1.0"
+# rig = "humanoid"         # "none" | "humanoid" | "quadruped"
+# shadow = "0.62"          # ground contact shadow radius in metres, or "none"
+# hide_original = true
+# skip_in_vehicle = true
+# occlusion_cull = true
+# base_slot = 32           # scene3d slot range start (32..64 leaves 0..31 free for other mods)
+
+# Multi-rule syntax (overrides from/to/model_outfit when set; "@" forces "default", a preset, or
+# an outfit hash "0xOUTFIT[:0xVARIANT]" on that rule):
+#   rules = "*-jason->mandy@default"
+#   rules = "lucia->mandy, jason->lucia@0xD83CAFFB"
+#   rules = "*-jason->glb:tung_tung_sahur.glb, vehicles->glb:bombardiro_crocodilo.glb"

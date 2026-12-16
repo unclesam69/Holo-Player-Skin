@@ -1,0 +1,44 @@
+# VIper's own in-game strings (French). Keys and {placeholders} stay as they are in
+# every language; see docs/writing-a-mod.md, "Translations".
+
+# The menu's search field ("Search: abc_") and the row shown when a search finds nothing.
+menu.search = "Recherche :"
+menu.no_matches = "Aucun résultat"
+
+# The controller (L3 + R3) picker listing every mod menu.
+pad.picker_title = "Mods VIper"
+
+# The text prompt (a menu page asking for a line of text).
+prompt.ok = "OK"
+prompt.cancel = "Annuler"
+prompt.enter_accepts = "Enter valide"
+prompt.escape_cancels = "Escape annule"
+
+# The console menu.
+console.title = "Console"
+console.done = "Console : terminé"
+console.failed = "Console : échec"
+console.command = "commande"
+console.result = "{name} : {result}"
+console.result_failed = "{name} a échoué : {error}"
+
+runtime.menu_unsupported = "VIper : le menu ne peut pas s'afficher dans cette version du jeu"
+
+# Why something failed (Error::localized).
+error.not_in_game = "Pas encore en jeu (aucun joueur)"
+error.entity_gone = "Cela n'existe plus"
+error.unknown_model = "Ce modèle n'existe pas dans le jeu"
+error.wrong_model_kind = "Mauvais type de modèle"
+error.model_streaming = "Le modèle est encore en chargement"
+error.model_not_loaded = "Le modèle ne s'est pas chargé à temps"
+error.unknown_weapon = "Cette arme n'existe pas dans le jeu"
+error.no_inventory = "Pas d'inventaire"
+error.not_found = "Rien trouvé"
+error.invalid_argument = "Valeur invalide : {what}"
+error.refused = "Le jeu a refusé : {what}"
+error.unsupported = "Pas encore pris en charge dans cette version du jeu : {what}"
+error.io = "Erreur de fichier : {what}"
+error.no_such_export = "Ce mod n'existe pas (ou n'est pas lancé)"
+error.busy = "L'autre mod est occupé, réessaie"
+error.not_ready = "Pas encore prêt"
+error.failed = "Échec : {what}"
