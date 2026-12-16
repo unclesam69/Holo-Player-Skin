@@ -2,6 +2,8 @@
 
 Play as Holo in place of Lucia in GTA VI story mode on Vodka RDNA. The skin follows the player's animations, including finger movements, with spring motion for the hair and tail.
 
+[**Download the beta ZIP**](https://github.com/unclesam69/Holo-Player-Skin/releases/download/v1.0.0-beta.1/Holo-Player-Skin-1.0.0-beta.1.zip) | [Player replacement source](source/model/src/lib.rs) | [Mesh and animation code](source/holo-sdk/crates/viper/src/native_mesh.rs) | [Build instructions](BUILD.md)
+
 ![Holo in daylight](gallery/daylight.png)
 
 ## Before you start
