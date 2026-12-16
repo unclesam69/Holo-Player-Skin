@@ -43,6 +43,10 @@ Hands may miss high handlebars. Hair and tail can intersect seats and clothing i
 ![Hair and tail in motion](gallery/motion.png)
 ![Motorcycle posture](gallery/riding.png)
 
+![Holo at the convenience store counter](gallery/store-counter.jpg)
+![Holo using the carry animation](gallery/store-carry.jpg)
+![Holo on a motorcycle at night](gallery/motorcycle-night.jpg)
+
 ## Credits and source
 
 Character and original model credited to SpicyTails in the PMX. [llske7chll](https://www.deviantart.com/llske7chll) provided the MMD conversion and Aceyoen rigged it. This project is unofficial. Code licenses do not grant rights to the character or model. Obtain and use the source assets with permission.
